@@ -1,0 +1,63 @@
+@model List<ResmiTatil>
+@{
+    ViewData["Title"] = "Resmî Tatiller";
+    int yil = ViewBag.Yil;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("takvim") Resmî Tatiller</h1><p>Tatil günleri takvimde kırmızı görünür ve çalışma günü seçilemez. Yarım gün (arife) tatillerinde yalnızca öğleden önce seçilebilir.</p></div>
+    <div class="su-baslik-eylem">
+        <a asp-action="Tatiller" asp-route-yil="@(yil - 1)" class="btn btn-outline-primary">@Ikon.Ciz("sol") @(yil - 1)</a>
+        <span class="btn btn-primary disabled opacity-100">@yil</span>
+        <a asp-action="Tatiller" asp-route-yil="@(yil + 1)" class="btn btn-outline-primary">@(yil + 1) @Ikon.Ciz("sag")</a>
+    </div>
+</div>
+<div class="alert alert-info small">@Ikon.Ciz("bilgi") Dini bayram tarihleri her yıl değişir; Diyanet / resmî takvimle kontrol ederek güncelleyin.</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>Tatil Ekle / Güncelle</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="TatilKaydet" method="post">
+                    <div class="mb-3"><label class="form-label" for="tarih">Tarih</label><input type="date" class="form-control" id="tarih" name="tarih" required /></div>
+                    <div class="mb-3"><label class="form-label" for="ad">Ad</label><input class="form-control" id="ad" name="ad" required maxlength="100" /></div>
+                    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="yarimGun" name="yarimGun" value="true" /><label class="form-check-label" for="yarimGun">Yarım gün (arife)</label></div>
+                    <button class="btn btn-primary">@Ikon.Ciz("onay") Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="su-kart">
+            <div class="su-kart-govde p-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="su-bos">@Ikon.Ciz("takvim")<div>@yil için tatil tanımlı değil.</div></div>
+                }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th>Tarih</th><th>Gün</th><th>Tatil</th><th>Tür</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var t in Model)
+                                {
+                                    <tr>
+                                        <td class="fw-650 text-nowrap">@t.Tarih.ToString("dd.MM.yyyy")</td>
+                                        <td class="small">@Etiketler.GunAd(t.Tarih)</td>
+                                        <td>@t.Ad</td>
+                                        <td><span class="su-durum @(t.YarimGun ? "sari" : "kirmizi")">@(t.YarimGun ? "Yarım gün" : "Tam gün")</span></td>
+                                        <td class="text-end">
+                                            <form asp-action="TatilSil" asp-route-id="@t.Id" method="post" data-onay="Tatil silinsin mi?">
+                                                <button class="btn btn-sm btn-outline-danger" title="Sil">@Ikon.Ciz("kapat")</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

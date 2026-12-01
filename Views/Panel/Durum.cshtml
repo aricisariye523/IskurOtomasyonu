@@ -1,0 +1,19 @@
+@model int
+@{
+    ViewData["Title"] = "Hata " + Model;
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_GirisLayout";
+    var (baslik, aciklama) = Model switch
+    {
+        404 => ("Sayfa veya kayıt bulunamadı", "Aradığınız kayıt yok ya da sizin yetki kapsamınızda değil."),
+        403 => ("Erişim engellendi", "Bu işlem için yetkiniz bulunmuyor."),
+        429 => ("Çok fazla deneme", "Kısa sürede çok sayıda istek gönderildi. Bir dakika sonra tekrar deneyin."),
+        _ => ("Beklenmeyen bir hata oluştu", "İşleminiz tamamlanamadı. Sorun devam ederse Fakülte Sekreterliğine bildirin.")
+    };
+}
+<div class="su-bos">
+    @Ikon.Ciz("uyari", "ik-xl")
+    <div class="display-6 fw-bold text-primary">@Model</div>
+    <h2 class="h4 mt-1">@baslik</h2>
+    <p>@aciklama</p>
+    <a asp-controller="Panel" asp-action="Index" class="btn btn-primary">@Ikon.Ciz("ev") Ana panele dön</a>
+</div>

@@ -1,0 +1,49 @@
+@model List<GecmisSatiri>
+@{
+    ViewData["Title"] = "Geçmiş Kayıtlarım";
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("gecmis") Geçmiş Kayıtlarım</h1><p>Önceki ay ve yıllara ait planlarınız ve devam özetiniz. Kayıtlar yeni ayın verileriyle üzerine yazılmaz.</p></div>
+</div>
+@foreach (var grup in Model.GroupBy(x => x.Katilim.Id))
+{
+    var k = grup.First().Katilim;
+    <div class="su-kart">
+        <div class="su-kart-baslik">
+            <h2>@Ikon.Ciz("katman") @k.Donem.Ad</h2>
+            <span class="su-durum @(k.Durum == KatilimDurumu.Aktif ? "yesil" : "gri")">@k.Durum.Ad()</span>
+        </div>
+        <div class="su-kart-govde p-0">
+            <div class="tablo-kaydir">
+                <table class="table table-hover">
+                    <thead><tr><th>Ay</th><th>Plan</th><th class="text-end">Planlanan</th><th class="text-end">Gerçekleşen</th><th class="text-end">Saat</th><th class="text-end">İzinli</th><th class="text-end">Gelmedi</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var s in grup)
+                        {
+                            var o = s.Ozet;
+                            <tr>
+                                <td class="fw-650">@Bicim.AyYil(o.Yil, o.Ay)</td>
+                                <td>@if (o.PlanDurumu.HasValue){<span class="badge text-bg-@(o.PlanDurumu.Value.Rozet())">@o.PlanDurumu.Value.Ad()</span>}else{<span class="text-soluk small">Plan yok</span>}</td>
+                                <td class="text-end">@o.PlanlananGun</td>
+                                <td class="text-end">@o.GerceklesenGun</td>
+                                <td class="text-end">@Bicim.SaatMetni(o.GerceklesenDakika)</td>
+                                <td class="text-end">@o.IzinliGun</td>
+                                <td class="text-end @(o.GelmediGun > 0 ? "text-danger fw-bold" : "")">@o.GelmediGun</td>
+                                <td class="text-end">
+                                    @if (k.Durum == KatilimDurumu.Aktif)
+                                    {
+                                        <a asp-action="Plan" asp-route-yil="@o.Yil" asp-route-ay="@o.Ay" class="btn btn-sm btn-outline-primary">Takvim</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("gecmis")<div>Kayıt bulunamadı.</div></div></div>
+}

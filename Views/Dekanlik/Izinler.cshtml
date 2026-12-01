@@ -1,0 +1,88 @@
+@model List<IzinTalebi>
+@{
+    ViewData["Title"] = "İzin Talepleri";
+    IzinDurumu durum = ViewBag.Durum;
+    var bakiyeler = ViewBag.Bakiyeler as Dictionary<int, IzinBakiye> ?? new Dictionary<int, IzinBakiye>();
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    int? bolumId = ViewBag.BolumId;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("semsiye") İzin Talepleri</h1><p>Talepleri inceleyip onaylayın veya gerekçeyle reddedin. Onaylanan izin hakkından otomatik düşer; hak aşımı uyarısı gösterilir, karar size aittir.</p></div>
+</div>
+
+<div class="su-sekmeler mb-3 bg-white rounded-top">
+    @foreach (IzinDurumu d in Enum.GetValues(typeof(IzinDurumu)))
+    {
+        <a asp-action="Izinler" asp-route-durum="@d" class="@(d == durum ? "aktif" : "")">@d.Ad()</a>
+    }
+</div>
+<form method="get" class="su-filtre">
+    <input type="hidden" name="durum" value="@durum" />
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label" for="arama">Öğrenci</label><input class="form-control" id="arama" name="arama" value="@ViewBag.Arama" placeholder="Ad, soyad veya öğrenci no" /></div>
+        <div class="col-md-4">
+            <label class="form-label" for="bolumId">Bölüm</label>
+            <select class="form-select" id="bolumId" name="bolumId"><option value="">Tüm bölümler</option>@foreach (var b in bolumler){<option value="@b.Id" selected="@(bolumId == b.Id)">@b.Ad</option>}</select>
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">@Ikon.Ciz("ara") Ara</button></div>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("semsiye")<div>Bu durumda izin talebi yok.</div></div></div>
+}
+<div class="row g-3">
+    @foreach (var t in Model)
+    {
+        var b = bakiyeler.TryGetValue(t.KatilimId, out var bb) ? bb : new IzinBakiye();
+        bool asim = t.KotadanDuser && t.Durum == IzinDurumu.Bekliyor && b.Kalan < t.GunSayisi;
+        <div class="col-lg-6 col-xxl-4">
+            <div class="su-kart h-100 mb-0 @(asim ? "border-danger" : "")">
+                <div class="su-kart-baslik">
+                    <div class="min-w-0">
+                        <a asp-controller="Kayit" asp-action="Detay" asp-route-id="@t.KatilimId" asp-route-sekme="izin" class="fw-650">@t.Katilim.Ogrenci.AdSoyad</a>
+                        <div class="small text-soluk">@t.Katilim.Ogrenci.OgrenciNo • @t.Katilim.Ogrenci.Bolum.Ad</div>
+                    </div>
+                    <span class="badge text-bg-@(t.Durum.Rozet())">@t.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    <dl class="su-dl small">
+                        <dt>Tarih</dt><dd>@Bicim.Tarih(t.BaslangicTarihi)@(t.BitisTarihi != t.BaslangicTarihi ? " – " + Bicim.Tarih(t.BitisTarihi) : "")</dd>
+                        <dt>Tür</dt><dd>@t.Tur.Ad()@(t.KotadanDuser ? "" : " (hakdan düşmez)")</dd>
+                        <dt>Süre</dt><dd>@Bicim.Gun(t.GunSayisi) gün • @Bicim.SaatMetni(t.SaatKarsiligiDakika) saat</dd>
+                        <dt>Gerekçe</dt><dd>@t.Gerekce</dd>
+                        @if (!string.IsNullOrEmpty(t.Aciklama)) { <dt>Açıklama</dt><dd class="fw-normal">@t.Aciklama</dd> }
+                        <dt>Başvuru</dt><dd>@Bicim.TarihSaat(t.BasvuruTarihi)</dd>
+                        <dt>İzin bakiyesi</dt><dd class="@(asim ? "text-danger" : "")">Kalan @Bicim.Gun(b.Kalan) / @Bicim.Gun(b.Hak) gün@(asim ? " — onaylanırsa hak aşılır!" : "")</dd>
+                        @if (t.KararTarihi.HasValue) { <dt>Karar</dt><dd class="fw-normal">@Bicim.TarihSaat(t.KararTarihi) • @(t.KararVeren?.GorunenAd)<br />@t.KararNotu</dd> }
+                    </dl>
+                    @if (!string.IsNullOrEmpty(t.BelgeDepoAdi))
+                    {
+                        <a asp-controller="Belge" asp-action="Izin" asp-route-id="@t.Id" target="_blank" class="btn btn-sm btn-outline-secondary mt-2">@Ikon.Ciz("dosya") Belgeyi görüntüle</a>
+                    }
+                    @if (t.Durum == IzinDurumu.Bekliyor)
+                    {
+                        <form asp-action="IzinKarar" asp-route-id="@t.Id" method="post" class="mt-3">
+                            <input class="form-control form-control-sm mb-2" name="not" placeholder="Not (ret için zorunlu)" maxlength="500" />
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-primary flex-fill" name="karar" value="onay" data-onay="@(asim ? "Bu izin onaylanırsa öğrencinin izin hakkı aşılacak. Onaylıyor musunuz?" : null)">@Ikon.Ciz("onay") Onayla</button>
+                                <button class="btn btn-sm btn-outline-danger flex-fill" name="karar" value="ret">@Ikon.Ciz("kapat") Reddet</button>
+                            </div>
+                        </form>
+                    }
+                    else if (t.Durum == IzinDurumu.Onaylandi && t.BaslangicTarihi > Saat.Bugun)
+                    {
+                        <details class="su-acilir mt-3">
+                            <summary class="small text-danger">Onaylı izni iptal et (hak iadesi)</summary>
+                            <form asp-action="IzinIptal" asp-route-id="@t.Id" method="post" class="mt-2 d-flex gap-2">
+                                <input class="form-control form-control-sm" name="gerekce" placeholder="İptal gerekçesi" required />
+                                <button class="btn btn-sm btn-outline-danger">İptal</button>
+                            </form>
+                        </details>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

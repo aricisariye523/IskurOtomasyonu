@@ -1,0 +1,61 @@
+@model List<KayitSatiri>
+@{
+    ViewData["Title"] = "Danışman Atamaları";
+    var danismanlar = ViewBag.Danismanlar as List<Kullanici> ?? new List<Kullanici>();
+    var sayilar = ViewBag.Sayilar as Dictionary<int, int> ?? new Dictionary<int, int>();
+    bool sadece = ViewBag.SadeceDanismansiz;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kullanici-ekle") Danışman Atamaları</h1><p>Öğrencileri seçip danışman atayın. Danışman değiştiğinde önceki atama bitiş tarihiyle kapanır, geçmiş korunur. Çalışma birimini Fakülte Sekreterliği atar.</p></div>
+    <div class="su-baslik-eylem">
+        <a asp-action="DanismanAtamalari" asp-route-sadeceDanismansiz="@(!sadece)" class="btn btn-outline-primary">@(sadece ? "Tüm öğrenciler" : "Yalnızca danışmanı olmayanlar")</a>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-xl-3 order-xl-2">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("kullanicilar") Danışmanlar</h2></div>
+            <div class="su-kart-govde">
+                @if (danismanlar.Count == 0) { <div class="small text-soluk">Bölümünüze tanımlı danışman yok. Dekanlıktan danışman hesabı açılmasını isteyin.</div> }
+                @foreach (var d in danismanlar)
+                {
+                    <div class="d-flex justify-content-between py-1 border-bottom small"><span>@d.GorunenAd</span><span class="badge text-bg-light">@(sayilar.TryGetValue(d.Id, out var n) ? n : 0) öğrenci</span></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-9 order-xl-1">
+        <form asp-controller="Kayit" asp-action="TopluDanismanAta" method="post">
+            <div class="su-kart">
+                <div class="su-kart-baslik">
+                    <h2>@Model.Count öğrenci</h2>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <select class="form-select form-select-sm" name="danismanId" required style="min-width:220px" aria-label="Danışman seçin">
+                            <option value="">Danışman seçin…</option>
+                            @foreach (var d in danismanlar) { <option value="@d.Id">@d.GorunenAd</option> }
+                        </select>
+                        <button class="btn btn-sm btn-primary">@Ikon.Ciz("onay") Seçilenlere Ata</button>
+                    </div>
+                </div>
+                <div class="su-kart-govde p-0">
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" data-tumunu-sec="secilenler" aria-label="Tümünü seç" /></th><th>Öğrenci</th><th>Birim</th><th>Mevcut danışman</th></tr></thead>
+                            <tbody>
+                                @foreach (var s in Model)
+                                {
+                                    <tr class="@(s.Danisman == null ? "uyari" : "")">
+                                        <td><input type="checkbox" class="form-check-input" name="secilenler" value="@s.KatilimId" aria-label="Seç" /></td>
+                                        <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@s.KatilimId" asp-route-sekme="atama" class="fw-650">@s.AdSoyad</a><div class="small text-soluk">@s.OgrenciNo</div></td>
+                                        <td class="small">@(s.Birim ?? "—")</td>
+                                        <td class="small">@(s.Danisman ?? "Atanmadı")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

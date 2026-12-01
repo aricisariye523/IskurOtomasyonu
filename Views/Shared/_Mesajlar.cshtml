@@ -1,0 +1,16 @@
+@if (TempData["Basari"] is string basari)
+{
+    <div class="alert alert-success d-flex gap-2 align-items-start" role="status" data-kendiliginden-kapan>@Ikon.Ciz("onay", "mt-1") <div>@basari</div></div>
+}
+@if (TempData["Uyari"] is string uyari)
+{
+    <div class="alert alert-warning d-flex gap-2 align-items-start" role="status">@Ikon.Ciz("uyari", "mt-1") <div>@uyari</div></div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger d-flex gap-2 align-items-start" role="alert">@Ikon.Ciz("uyari", "mt-1") <div>@hata</div></div>
+}
+@if (TempData["GeciciSifre"] is string sifre)
+{
+    <div class="alert alert-info d-flex gap-2 align-items-start" role="alert">@Ikon.Ciz("anahtar", "mt-1") <div><b>Geçici şifre oluşturuldu.</b><br /><span class="kopyala-kod">@sifre</span></div></div>
+}

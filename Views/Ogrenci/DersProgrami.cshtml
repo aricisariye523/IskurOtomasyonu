@@ -1,0 +1,33 @@
+@model List<DersBeyani>
+@{
+    ViewData["Title"] = "Ders Programım";
+    bool Var(int gun, Dilim d) => Model.Any(x => x.HaftaGunu == gun && (x.Dilim == d || x.Dilim == Dilim.TamGun));
+    string DersAdi(int gun) => Model.Where(x => x.HaftaGunu == gun).Select(x => x.DersAdi).FirstOrDefault(x => !string.IsNullOrEmpty(x)) ?? "";
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kitap") Ders Programım</h1><p>Derslerinizin bulunduğu dilimleri işaretleyin. Takvimde bu günler <b>sarı</b> görünür; ders saatinize denk gelen dilimi seçerseniz açıklama yazmanız istenir.</p></div>
+</div>
+<div class="su-kart">
+    <div class="su-kart-govde">
+        <form asp-action="DersProgrami" method="post">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Gün</th><th class="text-center">Öğleden önce<br /><small class="text-soluk text-lowercase">08:30–12:30</small></th><th class="text-center">Öğleden sonra<br /><small class="text-soluk text-lowercase">13:30–17:30</small></th><th>Ders adı (isteğe bağlı)</th></tr></thead>
+                    <tbody>
+                        @for (int g = 1; g <= 5; g++)
+                        {
+                            <tr>
+                                <td class="fw-650">@Etiketler.HaftaGunuAd(g)</td>
+                                <td class="text-center"><input class="form-check-input fs-5" type="checkbox" name="secim" value="@(g)-Sabah" checked="@Var(g, Dilim.Sabah)" aria-label="@Etiketler.HaftaGunuAd(g) öğleden önce ders" /></td>
+                                <td class="text-center"><input class="form-check-input fs-5" type="checkbox" name="secim" value="@(g)-OgledenSonra" checked="@Var(g, Dilim.OgledenSonra)" aria-label="@Etiketler.HaftaGunuAd(g) öğleden sonra ders" /></td>
+                                <td><input class="form-control form-control-sm" name="adlar[@g]" value="@DersAdi(g)" maxlength="150" placeholder="ör. Veri Yapıları" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="alert alert-info small mt-3 mb-3">@Ikon.Ciz("bilgi") Ders programı otomatik alınmadığı için bu bilgi <b>öğrenci beyanına</b> dayanır. Beyanınız ve son değişiklik tarihi kayıt altına alınır.</div>
+            <button class="btn btn-primary">@Ikon.Ciz("onay") Kaydet ve Takvime Geç</button>
+        </form>
+    </div>
+</div>

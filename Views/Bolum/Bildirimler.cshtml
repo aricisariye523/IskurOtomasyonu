@@ -1,0 +1,49 @@
+@model List<DevamsizlikBildirimi>
+@{
+    ViewData["Title"] = "Devamsızlık Bildirimleri";
+    BildirimDurumu? durum = ViewBag.Durum;
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("bayrak") Danışmanlardan Gelen Devamsızlık Bildirimleri</h1><p>İnceleyin; gerekirse açıklamayla dekanlığa iletin.</p></div></div>
+<div class="su-sekmeler mb-3 bg-white rounded-top">
+    <a asp-action="Bildirimler" class="@(durum == null ? "aktif" : "")">Tümü</a>
+    @foreach (BildirimDurumu d in Enum.GetValues(typeof(BildirimDurumu)))
+    {
+        <a asp-action="Bildirimler" asp-route-durum="@d" class="@(durum == d ? "aktif" : "")">@d.Ad()</a>
+    }
+</div>
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("bayrak")<div>Bildirim yok.</div></div></div>
+}
+<div class="row g-3">
+    @foreach (var b in Model)
+    {
+        <div class="col-lg-6">
+            <div class="su-kart h-100 mb-0">
+                <div class="su-kart-baslik">
+                    <div><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@b.KatilimId" asp-route-sekme="devam" class="fw-650">@b.Katilim.Ogrenci.AdSoyad</a><div class="small text-soluk">@b.Katilim.Ogrenci.OgrenciNo • @Bicim.Tarih(b.Tarih)</div></div>
+                    <span class="badge text-bg-@(b.Durum.Rozet())">@b.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    <p class="mb-2">@b.Aciklama</p>
+                    <div class="small text-soluk mb-2">@b.Bildiren.GorunenAd • @Bicim.TarihSaat(b.BildirimZamani)</div>
+                    @if (!string.IsNullOrEmpty(b.BolumNotu))
+                    {
+                        <div class="small p-2 rounded mb-2" style="background:var(--su-gri-acik)"><b>Not:</b> @b.BolumNotu <span class="text-soluk">(@(b.IslemYapan?.GorunenAd), @Bicim.TarihSaat(b.IslemZamani))</span></div>
+                    }
+                    @if (b.Durum == BildirimDurumu.Yeni || b.Durum == BildirimDurumu.Incelendi)
+                    {
+                        <form asp-action="BildirimIslem" asp-route-id="@b.Id" method="post">
+                            <textarea class="form-control form-control-sm mb-2" name="not" rows="2" placeholder="Değerlendirme notu (dekanlığa iletirken zorunlu)"></textarea>
+                            <div class="d-flex gap-2 flex-wrap">
+                                @if (b.Durum == BildirimDurumu.Yeni) { <button class="btn btn-sm btn-outline-primary" name="islem" value="incele">İncelendi</button> }
+                                <button class="btn btn-sm btn-primary" name="islem" value="ilet">@Ikon.Ciz("gonder") Dekanlığa İlet</button>
+                                <button class="btn btn-sm btn-outline-secondary" name="islem" value="kapat">Kapat</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

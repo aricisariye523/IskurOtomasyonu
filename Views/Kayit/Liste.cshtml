@@ -1,0 +1,108 @@
+@model KayitListeModel
+@{
+    var rol = User.Rolu();
+    ViewData["Title"] = rol == Rol.Danisman ? "Öğrencilerim" : rol == Rol.BolumBaskani ? "Bölüm Öğrencileri" : "Öğrenciler";
+    var f = Model.Filtre;
+    var donemler = ViewBag.Donemler as List<ProgramDonemi> ?? new List<ProgramDonemi>();
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    var danismanlar = ViewBag.Danismanlar as List<Kullanici> ?? new List<Kullanici>();
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kullanicilar") @ViewData["Title"]</h1><p>@(rol == Rol.Dekanlik ? "Fakülte genelindeki tüm İŞKUR öğrencileri." : rol == Rol.BolumBaskani ? "Yalnızca bölümünüze kayıtlı öğrenciler listelenir." : "Yalnızca size atanmış öğrenciler listelenir.")</p></div>
+    @if (rol == Rol.Dekanlik)
+    {
+        <div class="su-baslik-eylem"><a asp-controller="Dekanlik" asp-action="OgrenciEkle" class="btn btn-primary">@Ikon.Ciz("kullanici-ekle") Öğrenci Ekle</a></div>
+    }
+</div>
+
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4 col-xl-3"><label class="form-label" for="Arama">Ara</label><input class="form-control" id="Arama" name="Arama" value="@f.Arama" placeholder="Ad, soyad, öğrenci no" /></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="DonemId">Dönem</label>
+            <select class="form-select" id="DonemId" name="DonemId"><option value="">Tümü</option>@foreach (var d in donemler){<option value="@d.Id" selected="@(f.DonemId == d.Id)">@d.Ad</option>}</select>
+        </div>
+        @if (rol == Rol.Dekanlik)
+        {
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="BolumId">Bölüm</label>
+                <select class="form-select" id="BolumId" name="BolumId"><option value="">Tümü</option>@foreach (var b in bolumler){<option value="@b.Id" selected="@(f.BolumId == b.Id)">@b.Ad</option>}</select>
+            </div>
+        }
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="BirimId">Birim</label>
+            <select class="form-select" id="BirimId" name="BirimId"><option value="">Tümü</option>@foreach (var b in birimler){<option value="@b.Id" selected="@(f.BirimId == b.Id)">@b.Ad</option>}</select>
+        </div>
+        @if (rol != Rol.Danisman)
+        {
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="DanismanId">Danışman</label>
+                <select class="form-select" id="DanismanId" name="DanismanId"><option value="">Tümü</option>@foreach (var d in danismanlar){<option value="@d.Id" selected="@(f.DanismanId == d.Id)">@d.GorunenAd</option>}</select>
+            </div>
+        }
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="CalismaGunu">Bu ay çalıştığı gün</label>
+            <select class="form-select" id="CalismaGunu" name="CalismaGunu"><option value="">Tümü</option>@for (int g = 1; g <= 5; g++){<option value="@g" selected="@(f.CalismaGunu == g)">@Etiketler.HaftaGunuAd(g)</option>}</select>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="BaslangicEnErken">Başlangıç (en erken)</label>
+            <input type="date" class="form-control" id="BaslangicEnErken" name="BaslangicEnErken" value="@(f.BaslangicEnErken?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="BitisEnGec">Bitiş (en geç)</label>
+            <input type="date" class="form-control" id="BitisEnGec" name="BitisEnGec" value="@(f.BitisEnGec?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-6 col-md-4 col-xl-1">
+            <label class="form-label" for="Durum">Durum</label>
+            <select class="form-select" id="Durum" name="Durum"><option value="">Tümü</option>@foreach (KatilimDurumu d in Enum.GetValues(typeof(KatilimDurumu))){<option value="@d" selected="@(f.Durum == d)">@d.Ad()</option>}</select>
+        </div>
+        <div class="col-md-4 col-xl-12 col-xxl-auto d-flex gap-2 align-items-center">
+            <div class="form-check me-2"><input class="form-check-input" type="checkbox" id="DanismansizOlanlar" name="DanismansizOlanlar" value="true" checked="@(f.DanismansizOlanlar == true)" /><label class="form-check-label small" for="DanismansizOlanlar">Danışmansız</label></div>
+            <button class="btn btn-primary">@Ikon.Ciz("filtre") Filtrele</button>
+            <a asp-action="Liste" class="btn btn-link">Temizle</a>
+        </div>
+    </div>
+</form>
+
+<div class="su-kart">
+    <div class="su-kart-baslik">
+        <h2>@Model.Toplam kayıt</h2>
+        <a asp-controller="Rapor" asp-action="Index" asp-route-Tur="aktif-pasif" asp-route-BolumId="@f.BolumId" asp-route-BirimId="@f.BirimId" asp-route-DanismanId="@f.DanismanId" asp-route-Durum="@f.Durum" asp-route-DonemId="@f.DonemId" asp-route-Arama="@f.Arama" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("indir") Rapor / Excel</a>
+    </div>
+    <div class="su-kart-govde p-0">
+        @if (Model.Satirlar.Count == 0)
+        {
+            <div class="su-bos">@Ikon.Ciz("ara")<div>Ölçütlere uyan öğrenci bulunamadı.</div></div>
+        }
+        else
+        {
+            <div class="tablo-kaydir">
+                <table class="table table-hover">
+                    <thead><tr><th>Öğrenci</th><th>Bölüm / Dönem</th><th>Birim</th><th>Danışman</th><th class="text-end">Kalan izin</th><th class="text-end">Devamsızlık</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.Satirlar)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-action="Detay" asp-route-id="@s.KatilimId" class="fw-650">@s.AdSoyad</a>
+                                    <div class="small text-soluk">@s.OgrenciNo
+                                        @if (!s.HesapVar) { <span class="su-durum gri ms-1">hesap yok</span> }
+                                        else if (!s.ProfilTamam) { <span class="su-durum sari ms-1">profil eksik</span> }
+                                    </div>
+                                </td>
+                                <td class="small">@s.Bolum<div class="text-soluk">@s.Donem</div></td>
+                                <td class="small">@(s.Birim ?? "—")</td>
+                                <td class="small">@(s.Danisman ?? "—")</td>
+                                <td class="text-end @(s.KalanIzin <= 2 ? "text-danger fw-bold" : "")">@Bicim.Gun(s.KalanIzin)</td>
+                                <td class="text-end @(s.Devamsizlik > 0 ? "fw-bold" : "")">@s.Devamsizlik</td>
+                                <td><span class="su-durum @(s.Durum == KatilimDurumu.Aktif ? "yesil" : s.Durum == KatilimDurumu.IlisikKesildi ? "kirmizi" : "gri")">@s.Durum.Ad()</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+<partial name="_Sayfalama" model="new SayfalamaModel { Sayfa = f.Sayfa, SayfaSayisi = Model.SayfaSayisi }" />

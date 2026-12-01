@@ -1,0 +1,106 @@
+@model List<UyariSatiri>
+@{
+    ViewData["Title"] = "Bölüm Paneli";
+    var danismansiz = ViewBag.Danismansiz as List<SecimOgesi> ?? new List<SecimOgesi>();
+    var sonBildirimler = ViewBag.SonBildirimler as List<DevamsizlikBildirimi> ?? new List<DevamsizlikBildirimi>();
+    int planlanan = ViewBag.AyPlanlanan, gerceklesen = ViewBag.AyGerceklesen, saat = ViewBag.AySaat;
+}
+<div class="su-bant">
+    <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center">
+        <div><h2>@ViewBag.Bolum</h2><p>Bölümünüze kayıtlı İŞKUR öğrencileri • @Saat.Bugun.ToString("dd MMMM yyyy")</p></div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="DanismanAtamalari" class="btn btn-altin">@Ikon.Ciz("kullanici-ekle") Danışman Ata</a>
+            <a asp-controller="Rapor" asp-action="Index" class="btn btn-light">@Ikon.Ciz("rapor") Raporlar</a>
+        </div>
+    </div>
+</div>
+<div class="su-hizli mb-4">
+    <a asp-controller="Kayit" asp-action="Liste" class="su-hizli-oge">
+        <span class="su-hizli-ikon mavi">@Ikon.Ciz("kullanicilar")</span>
+        <span><b>Bölüm Öğrencileri</b><small>@ViewBag.AktifOgrenci aktif öğrenci</small></span>
+    </a>
+    <a asp-action="DanismanAtamalari" class="su-hizli-oge">
+        <span class="su-hizli-ikon yesil">@Ikon.Ciz("kullanici-ekle")</span>
+        <span><b>Danışman Ata</b><small>@danismansiz.Count öğrenci bekliyor</small></span>
+    </a>
+    <a asp-action="Bildirimler" class="su-hizli-oge">
+        <span class="su-hizli-ikon altin">@Ikon.Ciz("bayrak")</span>
+        <span><b>Devamsızlık Bildirimleri</b><small>@ViewBag.YeniBildirim yeni bildirim</small></span>
+    </a>
+    <a asp-controller="Devam" asp-action="Gunluk" class="su-hizli-oge">
+        <span class="su-hizli-ikon mor">@Ikon.Ciz("liste")</span>
+        <span><b>Günlük Devam</b><small>Bugün kim geldi?</small></span>
+    </a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><a asp-controller="Kayit" asp-action="Liste" class="su-istatistik"><div class="su-istatistik-ikon">@Ikon.Ciz("kullanicilar")</div><div><div class="su-istatistik-deger">@ViewBag.AktifOgrenci</div><div class="su-istatistik-etiket">Aktif öğrenci</div></div></a></div>
+    <div class="col-6 col-xl-3"><a asp-controller="Devam" asp-action="Gunluk" class="su-istatistik yesil"><div class="su-istatistik-ikon">@Ikon.Ciz("onay")</div><div><div class="su-istatistik-deger">@ViewBag.BugunGelen <small class="fs-6 text-soluk">/ @ViewBag.BugunPlanli</small></div><div class="su-istatistik-etiket">Bugün gelen / planlı</div></div></a></div>
+    <div class="col-6 col-xl-3"><a asp-action="Bildirimler" class="su-istatistik kirmizi"><div class="su-istatistik-ikon">@Ikon.Ciz("bayrak")</div><div><div class="su-istatistik-deger">@ViewBag.YeniBildirim</div><div class="su-istatistik-etiket">Yeni devamsızlık bildirimi</div></div></a></div>
+    <div class="col-6 col-xl-3"><a asp-action="Gorevler" class="su-istatistik altin"><div class="su-istatistik-ikon">@Ikon.Ciz("gorev")</div><div><div class="su-istatistik-deger">@ViewBag.AcikGorev</div><div class="su-istatistik-etiket">Açık görev</div></div></a></div>
+</div>
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("rapor") Bu Ay</h2></div>
+            <div class="su-kart-govde">
+                <div class="d-flex justify-content-between small mb-1"><span>Gerçekleşen / planlanan gün</span><b>@gerceklesen / @planlanan</b></div>
+                <div class="su-ilerleme mb-2"><span style="width:@(planlanan > 0 ? Math.Min(100, gerceklesen * 100 / planlanan) : 0)%"></span></div>
+                <div class="small text-soluk">Toplam çalışma: @Bicim.SaatMetni(saat) saat • Bekleyen izin talebi: @ViewBag.BekleyenIzin</div>
+            </div>
+        </div>
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("uyari") Uyarılar</h2></div>
+            <div class="su-kart-govde p-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="su-bos">@Ikon.Ciz("onay")<div>Uyarı gerektiren öğrenci yok.</div></div>
+                }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th>Öğrenci</th><th class="text-end">Kalan izin</th><th class="text-end">Devamsızlık</th><th>Durum</th></tr></thead>
+                            <tbody>
+                                @foreach (var u in Model)
+                                {
+                                    <tr class="@(u.IzinAsan || u.DevamsizlikAsan ? "tehlike" : "uyari")">
+                                        <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@u.KatilimId" class="fw-650">@u.AdSoyad</a><div class="small text-soluk">@u.OgrenciNo</div></td>
+                                        <td class="text-end">@Bicim.Gun(u.Izin.Kalan)</td>
+                                        <td class="text-end">@u.Devamsizlik</td>
+                                        <td class="small">@(u.IzinAsan ? "İzin hakkı doldu " : u.IzinYaklasan ? "İzne yakın " : "")@(u.DevamsizlikAsan ? "• Devamsızlık sınırı" : u.DevamsizlikYaklasan ? "• Devamsızlık uyarısı" : "")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("kullanici-ekle") Danışmanı Olmayanlar</h2><a asp-action="DanismanAtamalari" asp-route-sadeceDanismansiz="true" class="small">Ata</a></div>
+            <div class="su-kart-govde">
+                @if (danismansiz.Count == 0) { <div class="text-soluk small">Tüm öğrencilerin danışmanı atanmış.</div> }
+                @foreach (var d in danismansiz)
+                {
+                    <div class="py-1 border-bottom"><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@d.Id" asp-route-sekme="atama">@d.Ad</a></div>
+                }
+            </div>
+        </div>
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("bayrak") Yeni Bildirimler</h2><a asp-action="Bildirimler" class="small">Tümü</a></div>
+            <div class="su-kart-govde">
+                @if (sonBildirimler.Count == 0) { <div class="text-soluk small">Yeni bildirim yok.</div> }
+                @foreach (var b in sonBildirimler)
+                {
+                    <div class="py-2 border-bottom">
+                        <div class="fw-650">@b.Katilim.Ogrenci.AdSoyad <span class="small text-soluk">• @Bicim.Tarih(b.Tarih)</span></div>
+                        <div class="small">@b.Aciklama</div>
+                        <div class="small text-soluk">@b.Bildiren.GorunenAd</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

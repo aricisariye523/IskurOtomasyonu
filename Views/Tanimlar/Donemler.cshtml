@@ -1,0 +1,50 @@
+@model List<ProgramDonemi>
+@{
+    ViewData["Title"] = "Program Dönemleri";
+    var d = ViewBag.Duzenlenen as ProgramDonemi;
+    var sayilar = ViewBag.Sayilar as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("katman") İŞKUR Program Dönemleri</h1><p>Öğrenci katılımları dönem bazında tutulur; aynı öğrenci farklı dönemlerde geçmişi kaybolmadan yeniden katılabilir.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@(d == null ? "Yeni Dönem" : "Dönemi Düzenle")</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="DonemKaydet" method="post">
+                    <input type="hidden" name="id" value="@(d?.Id)" />
+                    <div class="mb-3"><label class="form-label" for="ad">Dönem adı</label><input class="form-control" id="ad" name="ad" value="@(d?.Ad)" required maxlength="100" placeholder="2026-2027 İŞKUR Gençlik Programı" /></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label" for="baslangic">Başlangıç</label><input type="date" class="form-control" id="baslangic" name="baslangic" value="@(d?.BaslangicTarihi.ToString("yyyy-MM-dd"))" required /></div>
+                        <div class="col-6"><label class="form-label" for="bitis">Bitiş</label><input type="date" class="form-control" id="bitis" name="bitis" value="@(d?.BitisTarihi.ToString("yyyy-MM-dd"))" required /></div>
+                    </div>
+                    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="aktif" name="aktif" value="true" checked="@(d?.Aktif ?? true)" /><label class="form-check-label" for="aktif">Aktif dönem</label></div>
+                    <button class="btn btn-primary">@Ikon.Ciz("onay") Kaydet</button>
+                    @if (d != null) { <a asp-action="Donemler" class="btn btn-link">Vazgeç</a> }
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="su-kart">
+            <div class="su-kart-govde p-0">
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th>Dönem</th><th>Tarihler</th><th class="text-end">Katılım</th><th>Durum</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var x in Model)
+                            {
+                                <tr>
+                                    <td class="fw-650">@x.Ad</td>
+                                    <td class="small text-nowrap">@Bicim.Tarih(x.BaslangicTarihi) – @Bicim.Tarih(x.BitisTarihi)</td>
+                                    <td class="text-end">@(sayilar.TryGetValue(x.Id, out var n) ? n : 0)</td>
+                                    <td><span class="su-durum @(x.Aktif ? "yesil" : "gri")">@(x.Aktif ? "Aktif" : "Arşiv")</span></td>
+                                    <td class="text-end"><a asp-action="Donemler" asp-route-duzenle="@x.Id" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("duzenle")</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

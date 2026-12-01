@@ -1,0 +1,45 @@
+@model MenuModeli
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var a = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool Aktif(MenuOgesi o) => string.Equals(o.Controller, c, StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(o.Action, a, StringComparison.OrdinalIgnoreCase) || o.EkEylemler.Any(e => string.Equals(e, a, StringComparison.OrdinalIgnoreCase)));
+}
+<nav class="su-menu-govde" aria-label="Ana menü">
+    @foreach (var grup in Model.Ogeler.GroupBy(o => o.Grup))
+    {
+        // Sık kullanılmayan "Tanımlar" grubu varsayılan kapalı ve açılır; diğerleri sade başlıklıdır.
+        bool acilir = grup.Key == "Tanımlar";
+        bool aktifVar = grup.Any(Aktif);
+        <div class="su-grup @(acilir ? "acilir" : "") @(acilir && !aktifVar ? "kapali" : "")" data-grup="@(grup.Key.Replace(" ", "-"))">
+            @if (acilir)
+            {
+                <button type="button" class="su-grup-baslik">@Ikon.Ciz("ayar") <span class="su-link-metin">Ayarlar ve Tanımlar</span> @Ikon.Ciz("asagi", "su-grup-ok")</button>
+            }
+            else if (grup.Key != "Genel")
+            {
+                <div class="su-grup-etiket">@grup.Key</div>
+            }
+            <div class="su-grup-icerik">
+                @foreach (var o in grup)
+                {
+                    <a class="su-link @(Aktif(o) ? "aktif" : "")" asp-controller="@o.Controller" asp-action="@o.Action" title="@o.Metin" aria-current="@(Aktif(o) ? "page" : null)">
+                        @Ikon.Ciz(o.Ikon)
+                        <span class="su-link-metin">@o.Metin</span>
+                        @if (o.Rozet > 0)
+                        {
+                            <span class="su-rozet @(o.Kirmizi ? "kirmizi" : "")">@o.Rozet</span>
+                        }
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</nav>
+<div class="su-menu-alt">
+    <form asp-controller="Hesap" asp-action="Cikis" method="post">
+        <button type="submit" class="su-link w-100 border-0 bg-transparent" title="Güvenli çıkış">
+            @Ikon.Ciz("cikis") <span class="su-link-metin text-start">Güvenli Çıkış</span>
+        </button>
+    </form>
+</div>

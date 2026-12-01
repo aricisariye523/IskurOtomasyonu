@@ -1,0 +1,32 @@
+@model SifreDegistirModel
+@{
+    ViewData["Title"] = "Şifre Değiştir";
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("kilit") Şifre Değiştir</h1><p>Şifreniz veritabanında açık metin olarak tutulmaz; geri döndürülemez biçimde özetlenir.</p></div></div>
+<div class="row">
+    <div class="col-lg-6 col-xl-5">
+        <div class="su-kart">
+            <div class="su-kart-govde">
+                <form asp-action="SifreDegistir" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <div class="mb-3">
+                        <label asp-for="MevcutSifre" class="form-label">Mevcut şifre</label>
+                        <input asp-for="MevcutSifre" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="MevcutSifre" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="YeniSifre" class="form-label">Yeni şifre</label>
+                        <input asp-for="YeniSifre" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="YeniSifre" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="YeniSifreTekrar" class="form-label">Yeni şifre (tekrar)</label>
+                        <input asp-for="YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="YeniSifreTekrar" class="text-danger small"></span>
+                    </div>
+                    <button class="btn btn-primary">@Ikon.Ciz("onay") Şifreyi Güncelle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

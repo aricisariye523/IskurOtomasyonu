@@ -1,0 +1,93 @@
+@{
+    var adSoyad = User.AdSoyad();
+    var basHarf = string.Concat(adSoyad.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(p => !p.EndsWith(".")).Take(2).Select(p => char.ToUpper(p[0], new CultureInfo("tr-TR"))));
+    var rol = User.Rolu();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c458b" />
+    <title>@(ViewData["Title"] is string t ? t + " • " : "")İŞKUR Otomasyonu • Selçuk Üniversitesi Teknoloji Fakültesi</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Stiller", required: false)
+</head>
+<body>
+    <partial name="_IkonSeti" />
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light" href="#icerik" style="z-index:2000">İçeriğe geç</a>
+
+    <aside class="su-menu" id="suMenu" aria-label="Ana menü">
+        <div class="su-menu-marka">
+            <a asp-controller="Panel" asp-action="Index" aria-label="Ana panel">
+                <partial name="_Logo" model="@("")" />
+                <span class="su-marka-metin">
+                    <strong>İŞKUR Programı</strong>
+                    <small>Selçuk Üni. • Teknoloji Fakültesi</small>
+                </span>
+            </a>
+            <button type="button" class="su-menu-kapat" data-menu-kapat title="Menüyü kapat" aria-label="Menüyü kapat">@Ikon.Ciz("kapat")</button>
+        </div>
+        @await Component.InvokeAsync("Menu")
+    </aside>
+    <div class="su-perde" data-menu-kapat></div>
+
+    <header class="su-ust">
+        <button type="button" class="su-ust-btn" data-menu-ac aria-controls="suMenu" aria-expanded="false" title="Menüyü aç / daralt" aria-label="Menüyü aç veya daralt">
+            @Ikon.Ciz("menu")
+        </button>
+        <a asp-controller="Panel" asp-action="Index" class="su-ust-mobil-logo-baglanti" aria-label="Ana panel"><partial name="_Logo" model="@("su-ust-mobil-logo")" /></a>
+        <div class="su-ust-baslik">
+            <b>@(ViewData["Title"] as string ?? "İŞKUR Otomasyonu")</b>
+            <small>Selçuk Üniversitesi Teknoloji Fakültesi • İŞKUR Gençlik Programı</small>
+        </div>
+        <div class="su-ust-sag">
+            @if (rol == Rol.Ogrenci)
+            {
+                <a class="su-ust-btn d-none d-sm-grid" asp-controller="Ogrenci" asp-action="Devam" title="Karekod ile devam kaydı">@Ikon.Ciz("qr")</a>
+            }
+            <a class="su-ust-btn" asp-controller="Bildirim" asp-action="Index" title="Bildirimler" aria-label="Bildirimler">
+                @Ikon.Ciz("zil")
+                @await Component.InvokeAsync("BildirimSayaci")
+            </a>
+            <div class="dropdown">
+                <button class="su-kullanici" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Kullanıcı menüsü">
+                    <span class="su-avatar">@(string.IsNullOrEmpty(basHarf) ? "?" : basHarf)</span>
+                    <span class="su-kullanici-metin"><b>@adSoyad</b><small>@(rol?.Ad())</small></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    <li><h6 class="dropdown-header">@adSoyad</h6></li>
+                    @if (rol == Rol.Ogrenci)
+                    {
+                        <li><a class="dropdown-item" asp-controller="Ogrenci" asp-action="Profil">@Ikon.Ciz("kullanici") Profilim</a></li>
+                    }
+                    <li><a class="dropdown-item" asp-controller="Hesap" asp-action="SifreDegistir">@Ikon.Ciz("kilit") Şifre değiştir</a></li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li>
+                        <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                            <button class="dropdown-item text-danger" type="submit">@Ikon.Ciz("cikis") Çıkış yap</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <main class="su-icerik" id="icerik">
+        <div class="su-sayfa">
+            <partial name="_Mesajlar" />
+            @RenderBody()
+        </div>
+        <footer class="su-altbilgi">
+            <span>© @Saat.Bugun.Year Selçuk Üniversitesi Teknoloji Fakültesi • İŞKUR Gençlik Programı Otomasyonu</span>
+            <span>Kişisel veriler 6698 sayılı KVKK kapsamında korunmaktadır.</span>
+        </footer>
+    </main>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

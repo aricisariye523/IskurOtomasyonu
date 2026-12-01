@@ -1,0 +1,45 @@
+@model GirisModel
+@{
+    ViewData["Title"] = "Giriş";
+    Layout = "_GirisLayout";
+}
+<h2 class="mb-1">Sisteme Giriş</h2>
+<p class="text-soluk mb-4">Öğrenciler öğrenci numarası, personel kullanıcı adı ile giriş yapar.</p>
+
+<form asp-action="Giris" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="DonusAdresi" />
+    <div class="mb-3">
+        <label asp-for="KullaniciAdi" class="form-label"></label>
+        <input asp-for="KullaniciAdi" class="form-control form-control-lg" autocomplete="username" autofocus placeholder="ör. 203301001" />
+        <span asp-validation-for="KullaniciAdi" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control form-control-lg" autocomplete="current-password" />
+        <span asp-validation-for="Sifre" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">@Ikon.Ciz("anahtar") Giriş Yap</button>
+</form>
+
+<div class="text-center mt-4 pt-3 border-top">
+    <div class="small text-soluk mb-2">Programa kabul edildiniz ama hesabınız yok mu?</div>
+    <a asp-action="IlkKayit" class="btn btn-outline-primary w-100">@Ikon.Ciz("kullanici-ekle") Öğrenci İlk Kayıt</a>
+</div>
+
+<details class="su-acilir mt-4 small">
+    <summary class="text-soluk">@Ikon.Ciz("bilgi") Tanıtım hesapları (örnek veri)</summary>
+    <div class="table-responsive mt-2">
+        <table class="table table-sm small mb-0">
+            <thead><tr><th>Rol</th><th>Kullanıcı</th><th>Şifre</th></tr></thead>
+            <tbody>
+                <tr><td>Dekanlık</td><td>dekanlik</td><td>Iskur.2026!</td></tr>
+                <tr><td>Bölüm Başkanı</td><td>bb.bilgisayar</td><td>Iskur.2026!</td></tr>
+                <tr><td>Danışman</td><td>danisman1</td><td>Iskur.2026!</td></tr>
+                <tr><td>Öğrenci</td><td>203301001</td><td>Ogrenci.2026!</td></tr>
+                <tr><td>İlk kayıt</td><td colspan="2">No: 203301099, Soyad: Kılıç</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="text-soluk mt-1">Canlıya almadan önce bu hesapların şifrelerini değiştirin.</div>
+</details>

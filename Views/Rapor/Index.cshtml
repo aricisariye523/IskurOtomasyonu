@@ -1,0 +1,154 @@
+@model RaporTablosu
+@{
+    ViewData["Title"] = "Raporlar";
+    var f = (RaporFiltre)ViewBag.Filtre;
+    var rol = User.Rolu();
+    var tur = RaporTurleri.Liste.First(x => x.Kod == f.Tur);
+    var donemler = ViewBag.Donemler as List<ProgramDonemi> ?? new List<ProgramDonemi>();
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    var danismanlar = ViewBag.Danismanlar as List<Kullanici> ?? new List<Kullanici>();
+    var ogrenciler = ViewBag.Ogrenciler as List<SecimOgesi> ?? new List<SecimOgesi>();
+    var sorgu = new Dictionary<string, string?>
+    {
+        ["Tur"] = f.Tur, ["Yil"] = f.Yil.ToString(), ["Ay"] = f.Ay.ToString(), ["DonemId"] = f.DonemId?.ToString(),
+        ["BolumId"] = f.BolumId?.ToString(), ["BirimId"] = f.BirimId?.ToString(), ["DanismanId"] = f.DanismanId?.ToString(),
+        ["KatilimId"] = f.KatilimId?.ToString(), ["Durum"] = f.Durum?.ToString(), ["GorevDurumu"] = f.GorevDurumu?.ToString(), ["Arama"] = f.Arama, ["EnAzSaat"] = f.EnAzSaat?.ToString(), ["SadeceDevamsiz"] = f.SadeceDevamsiz ? "true" : null
+    };
+    string IndirAdresi(string bicim) => Url.Action("Indir") + "?" + string.Join("&", sorgu.Where(x => !string.IsNullOrEmpty(x.Value)).Select(x => x.Key + "=" + Uri.EscapeDataString(x.Value!))) + "&bicim=" + bicim;
+    bool puantaj = f.Tur == "detayli-puantaj";
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("rapor") Raporlar</h1><p>@(rol == Rol.Dekanlik ? "Fakülte geneli" : rol == Rol.BolumBaskani ? "Bölümünüzle sınırlı" : "Danışmanı olduğunuz öğrencilerle sınırlı") raporlar. Filtreler Excel/CSV çıktısına da uygulanır.</p></div>
+    <div class="su-baslik-eylem no-print">
+        <a href="@IndirAdresi("xlsx")" class="btn btn-primary">@Ikon.Ciz("indir") Excel</a>
+        <a href="@IndirAdresi("csv")" class="btn btn-outline-primary">@Ikon.Ciz("dosya") CSV</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@Ikon.Ciz("yazdir") Yazdır</button>
+    </div>
+</div>
+
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-4">
+            <label class="form-label" for="Tur">Rapor türü</label>
+            <select class="form-select" id="Tur" name="Tur" data-otomatik-gonder>
+                @foreach (var r in RaporTurleri.Liste) { <option value="@r.Kod" selected="@(r.Kod == f.Tur)">@r.Ad</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-xl-1"><label class="form-label" for="Yil">Yıl</label><input type="number" class="form-control" id="Yil" name="Yil" value="@f.Yil" min="2020" max="2100" /></div>
+        @if (tur.AySecimi)
+        {
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label" for="Ay">Ay</label>
+                <select class="form-select" id="Ay" name="Ay">@for (int i = 1; i <= 12; i++){<option value="@i" selected="@(i == f.Ay)">@Etiketler.AyAd(i)</option>}</select>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="Ay" value="@f.Ay" />
+        }
+        <div class="col-6 col-md-4 col-xl-2">
+            <label class="form-label" for="DonemId">Dönem</label>
+            <select class="form-select" id="DonemId" name="DonemId"><option value="">Tümü</option>@foreach (var d in donemler){<option value="@d.Id" selected="@(f.DonemId == d.Id)">@d.Ad</option>}</select>
+        </div>
+        @if (rol == Rol.Dekanlik)
+        {
+            <div class="col-6 col-md-4 col-xl-3">
+                <label class="form-label" for="BolumId">Bölüm</label>
+                <select class="form-select" id="BolumId" name="BolumId"><option value="">Tüm bölümler (fakülte)</option>@foreach (var b in bolumler){<option value="@b.Id" selected="@(f.BolumId == b.Id)">@b.Ad</option>}</select>
+            </div>
+        }
+        <div class="col-6 col-md-4 col-xl-3">
+            <label class="form-label" for="BirimId">Birim</label>
+            <select class="form-select" id="BirimId" name="BirimId"><option value="">Tüm birimler</option>@foreach (var b in birimler){<option value="@b.Id" selected="@(f.BirimId == b.Id)">@b.Ad</option>}</select>
+        </div>
+        @if (rol != Rol.Danisman)
+        {
+            <div class="col-6 col-md-4 col-xl-3">
+                <label class="form-label" for="DanismanId">Danışman</label>
+                <select class="form-select" id="DanismanId" name="DanismanId"><option value="">Tümü</option>@foreach (var d in danismanlar){<option value="@d.Id" selected="@(f.DanismanId == d.Id)">@d.GorunenAd</option>}</select>
+            </div>
+        }
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label" for="KatilimId">Öğrenci</label>
+            <select class="form-select" id="KatilimId" name="KatilimId"><option value="">Tüm öğrenciler</option>@foreach (var o in ogrenciler){<option value="@o.Id" selected="@(f.KatilimId == o.Id)">@o.Ad</option>}</select>
+        </div>
+        <div class="col-6 col-md-3 col-xl-2">
+            <label class="form-label" for="Durum">Program durumu</label>
+            <select class="form-select" id="Durum" name="Durum"><option value="">Tümü</option>@foreach (KatilimDurumu d in Enum.GetValues(typeof(KatilimDurumu))){<option value="@d" selected="@(f.Durum == d)">@d.Ad()</option>}</select>
+        </div>
+        @if (f.Tur == "danisman-gorev")
+        {
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label" for="GorevDurumu">Görev durumu</label>
+                <select class="form-select" id="GorevDurumu" name="GorevDurumu"><option value="">Tümü</option>@foreach (GorevDurumu d in Enum.GetValues(typeof(GorevDurumu))){<option value="@d" selected="@(f.GorevDurumu == d)">@d.Ad()</option>}</select>
+            </div>
+        }
+        @if (f.Tur is "aylik-dokum" or "detayli-puantaj" or "plan-gerceklesen" or "yillik")
+        {
+            <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="EnAzSaat">Çalışma saati (en az)</label><input type="number" min="0" max="2000" class="form-control" id="EnAzSaat" name="EnAzSaat" value="@f.EnAzSaat" placeholder="saat" /></div>
+            <div class="col-6 col-md-3 col-xl-2 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="SadeceDevamsiz" name="SadeceDevamsiz" value="true" checked="@f.SadeceDevamsiz" /><label class="form-check-label" for="SadeceDevamsiz">Yalnızca gelmediği günü olanlar</label></div></div>
+        }
+        <div class="col-md-6 col-xl-3"><label class="form-label" for="Arama">Ara</label><input class="form-control" id="Arama" name="Arama" value="@f.Arama" placeholder="Ad, soyad, öğrenci no" /></div>
+        <div class="col-md-6 col-xl-2 d-flex gap-2">
+            <button class="btn btn-primary flex-fill">@Ikon.Ciz("filtre") Uygula</button>
+            <a asp-action="Index" asp-route-Tur="@f.Tur" class="btn btn-outline-secondary" title="Filtreleri temizle">@Ikon.Ciz("kapat")</a>
+        </div>
+    </div>
+</form>
+
+<div class="su-kart">
+    <div class="su-kart-baslik">
+        <div><h2>@Model.Baslik</h2><div class="small text-soluk">@tur.Aciklama</div></div>
+        <span class="badge text-bg-light fs-6">@(Model.AltBaslik) • @Model.Satirlar.Count satır</span>
+    </div>
+    <div class="su-kart-govde p-0">
+        @if (Model.Satirlar.Count == 0)
+        {
+            <div class="su-bos">@Ikon.Ciz("rapor")<div>Seçilen ölçütlere uyan kayıt yok.</div></div>
+        }
+        else
+        {
+            <div class="tablo-kaydir" style="max-height:70vh">
+                <table class="table table-hover table-sm tablo-yapiskan @(puantaj ? "puantaj" : "")">
+                    <thead><tr>@for (int c = 0; c < Model.Sutunlar.Count; c++){<th class="@(Model.SayisalSutunlar.Contains(c) ? "text-end" : "")">@Model.Sutunlar[c]</th>}</tr></thead>
+                    <tbody>
+                        @for (int r = 0; r < Model.Satirlar.Count; r++)
+                        {
+                            var satir = Model.Satirlar[r];
+                            var kid = Model.SatirKatilimlari.Count > r ? Model.SatirKatilimlari[r] : null;
+                            <tr class="@Model.SatirSiniflari[r]">
+                                @for (int c = 0; c < satir.Count; c++)
+                                {
+                                    var h = satir[c];
+                                    if (puantaj && c >= 4 && c < Model.Sutunlar.Count - 4 && !string.IsNullOrEmpty(h))
+                                    {
+                                        <td><span class="pk pk-@(h)">@h</span></td>
+                                    }
+                                    else if (c == 1 && kid.HasValue)
+                                    {
+                                        <td class="text-nowrap"><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@kid" class="fw-650">@h</a></td>
+                                    }
+                                    else
+                                    {
+                                        <td class="@(Model.SayisalSutunlar.Contains(c) ? "text-end" : "") @(c == 0 ? "text-nowrap" : "")">@h</td>
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (Model.Dipnotlar.Count > 0)
+    {
+        <div class="su-kart-govde border-top small text-soluk">
+            @foreach (var d in Model.Dipnotlar) { <div>@d</div> }
+        </div>
+    }
+</div>
+@if (rol != Rol.Dekanlik)
+{
+    <div class="small text-soluk">@Ikon.Ciz("kilit") T.C. kimlik no ve IBAN bu rolde maskeli gösterilir. Tam kimlikli aylık son döküm Dekanlık / Fakülte Sekreterliği tarafından alınır.</div>
+}

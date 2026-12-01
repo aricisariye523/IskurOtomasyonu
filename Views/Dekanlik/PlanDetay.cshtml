@@ -1,0 +1,117 @@
+@model PlanSayfasiModel
+@{
+    var p = Model.Plan!;
+    var o = Model.Katilim.Ogrenci;
+    ViewData["Title"] = "Plan • " + o.AdSoyad;
+}
+<div class="su-iz"><a asp-action="Planlar" asp-route-yil="@Model.Yil" asp-route-ay="@Model.Ay">Plan Onayları</a> / @o.AdSoyad</div>
+<div class="su-baslik">
+    <div>
+        <h1>@Ikon.Ciz("takvim") @Bicim.AyYil(Model.Yil, Model.Ay) Çalışma Planı</h1>
+        <p><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@Model.Katilim.Id" class="fw-650">@o.AdSoyad</a> • @o.OgrenciNo • @o.Bolum.Ad</p>
+    </div>
+    <div class="su-baslik-eylem"><span class="badge text-bg-@(p.Durum.Rozet()) fs-6">@p.Durum.Ad()</span></div>
+</div>
+
+@if (Model.Hatalar.Count > 0)
+{
+    <div class="alert alert-warning"><b>Kural kontrolü:</b><ul class="mb-0 mt-1">@foreach (var h in Model.Hatalar){<li>@h</li>}</ul></div>
+}
+else
+{
+    <div class="alert alert-success py-2">@Ikon.Ciz("onay") Plan haftalık gün sınırı, resmî tatil ve ders çakışması kurallarına uygun.</div>
+}
+@foreach (var u in Model.Uyarilar) { <div class="alert alert-info py-2">@u</div> }
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        @if (Model.Duzenlenebilir)
+        {
+            <form asp-action="PlanDuzenle" asp-route-id="@p.Id" method="post">
+                <div class="su-kart border-primary">
+                    <div class="su-kart-baslik">
+                        <h2>@Ikon.Ciz("duzenle") Planı düzenle (Fakülte Sekreterliği)</h2>
+                        <a asp-action="PlanDetay" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Vazgeç</a>
+                    </div>
+                    <div class="su-kart-govde">
+                        <div class="alert alert-info small py-2">@Ikon.Ciz("bilgi") Bugün ve geçmiş günler değiştirilemez; geçmiş günler için öğrenci detayındaki devam düzeltmesini kullanın. Haftalık en fazla gün ve resmî tatil kuralları uygulanır.</div>
+                        <partial name="_Takvim" model="new TakvimGorunumModel { Gunler = Model.Takvim, Duzenlenebilir = true, HaftalikEnAz = Model.HaftalikEnAz, HaftalikEnFazla = Model.HaftalikEnFazla }" />
+                        <div class="row g-2 align-items-end mt-2">
+                            <div class="col-md-9"><label class="form-label" for="gerekce">Düzeltme gerekçesi (öğrenciye bildirilir)</label><input class="form-control" id="gerekce" name="gerekce" required maxlength="500" placeholder="ör. Öğrencinin dilekçesi üzerine Perşembe günü Cuma'ya alındı" /></div>
+                            <div class="col-md-3"><button class="btn btn-primary w-100">@Ikon.Ciz("onay") Düzeltmeyi kaydet</button></div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="su-kart">
+                <div class="su-kart-baslik">
+                    <h2>@Ikon.Ciz("takvim") Takvim</h2>
+                    @if (Model.Katilim.Durum == KatilimDurumu.Aktif)
+                    {
+                        <a asp-action="PlanDetay" asp-route-id="@p.Id" asp-route-duzenle="true" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("duzenle") Planı düzenle</a>
+                    }
+                </div>
+                <div class="su-kart-govde">
+                    <partial name="_Takvim" model="new TakvimGorunumModel { Gunler = Model.Takvim, Duzenlenebilir = false, HaftalikEnAz = Model.HaftalikEnAz, HaftalikEnFazla = Model.HaftalikEnFazla }" />
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("onay") Karar</h2></div>
+            <div class="su-kart-govde">
+                @if (!string.IsNullOrEmpty(p.OgrenciNotu))
+                {
+                    <div class="mb-3 p-2 rounded" style="background:var(--su-sari-acik)"><b class="small">Öğrenci açıklaması:</b><div>@p.OgrenciNotu</div></div>
+                }
+                <dl class="su-dl small mb-3">
+                    <dt>Seçili gün</dt><dd>@p.Gunler.Count</dd>
+                    <dt>Planlanan saat</dt><dd>@Bicim.SaatMetni(p.Gunler.Sum(g => g.PlanlananDakika))</dd>
+                    <dt>Gönderim</dt><dd>@Bicim.TarihSaat(p.GonderimZamani)</dd>
+                    <dt>Onay</dt><dd>@(p.OnayZamani.HasValue ? Bicim.TarihSaat(p.OnayZamani) + " • " + p.Onaylayan?.GorunenAd : "—")</dd>
+                </dl>
+                @if (p.Durum == PlanDurumu.Gonderildi || p.Durum == PlanDurumu.DuzeltmeIstendi)
+                {
+                    <form asp-action="PlanKarar" asp-route-id="@p.Id" method="post">
+                        <label class="form-label" for="not">Öğrenciye not</label>
+                        <textarea class="form-control mb-3" id="not" name="not" rows="3" placeholder="Düzeltme istiyorsanız zorunludur.">@p.YoneticiNotu</textarea>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" name="karar" value="onay">@Ikon.Ciz("onay") Planı Onayla</button>
+                            @if (p.Durum == PlanDurumu.Gonderildi)
+                            {
+                                <button class="btn btn-outline-danger" name="karar" value="duzeltme">@Ikon.Ciz("duzenle") Düzeltme İste</button>
+                            }
+                        </div>
+                    </form>
+                }
+                else if (p.Durum == PlanDurumu.Taslak)
+                {
+                    <div class="text-soluk small">Plan henüz öğrenci tarafından gönderilmedi.</div>
+                }
+            </div>
+        </div>
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("gecmis") Değişiklik Geçmişi</h2></div>
+            <div class="su-kart-govde">
+                <ul class="su-cizelge">
+                    @foreach (var g in Model.Gecmis)
+                    {
+                        <li class="@(g.Islem == "Onaylandı" ? "altin" : "")">
+                            <b>@g.Islem</b> <small>• Sürüm @g.Surum • @Bicim.TarihSaat(g.Zaman)<br />@g.Kullanici.GorunenAd</small>
+                            @if (!string.IsNullOrEmpty(g.GunlerOzeti)) { <div class="small text-soluk">@g.GunlerOzeti</div> }
+                            @if (!string.IsNullOrEmpty(g.Not)) { <div class="small">“@g.Not”</div> }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/takvim.js" asp-append-version="true"></script>
+}

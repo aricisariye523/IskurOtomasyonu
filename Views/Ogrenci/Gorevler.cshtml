@@ -1,0 +1,46 @@
+@model List<Gorev>
+@{
+    ViewData["Title"] = "Görevlerim";
+    var bugun = Saat.Bugun;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("gorev") Görevlerim</h1><p>Danışmanınızın verdiği görevler ve tamamlanma durumları. Geçmiş değişiklikler tarihleriyle korunur.</p></div>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("gorev")<div>Henüz size atanmış görev yok.</div></div></div>
+}
+<div class="row g-3">
+    @foreach (var g in Model)
+    {
+        bool gecikmis = g.Durum == GorevDurumu.Atandi && g.HedefTarih < bugun;
+        <div class="col-md-6 col-xxl-4">
+            <div class="su-kart h-100 mb-0">
+                <div class="su-kart-baslik">
+                    <h3>@g.Baslik</h3>
+                    <span class="badge text-bg-@(g.Durum.Rozet())">@g.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    @if (!string.IsNullOrEmpty(g.Aciklama))
+                    {
+                        <p class="mb-3">@g.Aciklama</p>
+                    }
+                    <dl class="su-dl small mb-3">
+                        <dt>Danışman</dt><dd>@g.Danisman.GorunenAd</dd>
+                        <dt>Atanma tarihi</dt><dd>@Bicim.Tarih(g.AtanmaTarihi)</dd>
+                        <dt>Hedef tarih</dt><dd class="@(gecikmis ? "text-danger" : "")">@Bicim.Tarih(g.HedefTarih)@(gecikmis ? " (süresi geçti)" : "")</dd>
+                    </dl>
+                    <details class="su-acilir">
+                        <summary class="small text-primary">@Ikon.Ciz("gecmis") Durum geçmişi (@g.Gecmis.Count)</summary>
+                        <ul class="su-cizelge mt-2 small">
+                            @foreach (var h in g.Gecmis.OrderByDescending(x => x.Zaman))
+                            {
+                                <li><b>@h.YeniDurum.Ad()</b> • @Bicim.TarihSaat(h.Zaman)@if (!string.IsNullOrEmpty(h.Not)){<div class="text-soluk">@h.Not</div>}</li>
+                            }
+                        </ul>
+                    </details>
+                </div>
+            </div>
+        </div>
+    }
+</div>

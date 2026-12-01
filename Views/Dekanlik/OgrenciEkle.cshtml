@@ -1,0 +1,114 @@
+@{
+    ViewData["Title"] = "Öğrenci Ekle";
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    var donemler = ViewBag.Donemler as List<ProgramDonemi> ?? new List<ProgramDonemi>();
+    var sonuc = ViewBag.TopluSonuc as List<TopluEklemeSatiri>;
+    bool onizleme = ViewBag.Onizleme is bool ob && ob;
+    int? seciliDonem = ViewBag.SeciliDonem as int?;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kullanici-ekle") Öğrenci Ekle / Yerleştirme Listesi</h1><p>Programa kabul edilen öğrencileri tek tek veya toplu ekleyin. Öğrenciler ardından “İlk Kayıt” ekranından hesap oluşturup T.C., IBAN ve iletişim bilgilerini tamamlar.</p></div>
+</div>
+
+@if (sonuc != null)
+{
+    <div class="su-kart">
+        <div class="su-kart-baslik">
+            <h2>@Ikon.Ciz("liste") @(onizleme ? "Önizleme" : "Aktarım sonucu")</h2>
+            <span class="small">@sonuc.Count(x => x.Basarili) uygun • <span class="text-danger">@sonuc.Count(x => !x.Basarili) hatalı / bekletilen</span></span>
+        </div>
+        <div class="su-kart-govde p-0">
+            <div class="tablo-kaydir" style="max-height:420px">
+                <table class="table table-sm tablo-yapiskan">
+                    <thead><tr><th>Satır</th><th>Öğrenci No</th><th>Ad Soyad</th><th>Sonuç</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in sonuc)
+                        {
+                            <tr class="@(s.Basarili ? "" : "tehlike")"><td>@s.Satir</td><td>@s.OgrenciNo</td><td>@s.AdSoyad</td><td class="small">@s.Sonuc</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (onizleme && sonuc.Any(x => x.Basarili))
+        {
+            <div class="su-kart-govde border-top">
+                <form asp-action="TopluEkle" method="post">
+                    <input type="hidden" name="metin" value="@ViewBag.Metin" />
+                    <input type="hidden" name="donemId" value="@seciliDonem" />
+                    <input type="hidden" name="onizleme" value="false" />
+                    <button class="btn btn-primary">@Ikon.Ciz("onay") Uygun @sonuc.Count(x => x.Basarili) satırı aktar</button>
+                    <span class="small text-soluk ms-2">Hatalı satırlar aktarılmaz; düzeltip tekrar yükleyebilirsiniz.</span>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("kullanici") Tek Öğrenci</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="OgrenciEkle" method="post">
+                    <div class="row g-3">
+                        <div class="col-sm-6"><label class="form-label" for="ogrenciNo">Öğrenci No</label><input class="form-control" id="ogrenciNo" name="ogrenciNo" required maxlength="20" inputmode="numeric" /></div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="bolumId">Bölüm</label>
+                            <select class="form-select" id="bolumId" name="bolumId" required>
+                                @foreach (var b in bolumler) { <option value="@b.Id">@b.Ad</option> }
+                            </select>
+                        </div>
+                        <div class="col-sm-6"><label class="form-label" for="ad">Ad</label><input class="form-control" id="ad" name="ad" required maxlength="75" /></div>
+                        <div class="col-sm-6"><label class="form-label" for="soyad">Soyad</label><input class="form-control" id="soyad" name="soyad" required maxlength="75" /></div>
+                        <div class="col-12">
+                            <label class="form-label" for="donemId">Program dönemi</label>
+                            <select class="form-select" id="donemId" name="donemId" required>
+                                @foreach (var d in donemler) { <option value="@d.Id">@d.Ad (@Bicim.Tarih(d.BaslangicTarihi) – @Bicim.Tarih(d.BitisTarihi))</option> }
+                            </select>
+                        </div>
+                        <div class="col-sm-6"><label class="form-label" for="baslangic">Programa başlangıç</label><input type="date" class="form-control" id="baslangic" name="baslangic" /><div class="form-text">Boşsa dönem başlangıcı</div></div>
+                        <div class="col-sm-6"><label class="form-label" for="bitis">Bitiş</label><input type="date" class="form-control" id="bitis" name="bitis" /><div class="form-text">Boşsa dönem bitişi</div></div>
+                        <div class="col-12">
+                            <label class="form-label" for="birimId">Çalışacağı birim (isteğe bağlı)</label>
+                            <select class="form-select" id="birimId" name="birimId">
+                                <option value="">Daha sonra atanacak</option>
+                                @foreach (var b in birimler) { <option value="@b.Id">@b.Ad</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-4">@Ikon.Ciz("arti") Öğrenciyi Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("indir") Toplu İçe Aktarım (Yerleştirme Listesi)</h2></div>
+            <div class="su-kart-govde">
+                <p class="small">Excel'deki listeyi kopyalayıp aşağıya yapıştırın. Her satır: <code>ÖğrenciNo;Ad;Soyad;BölümKodu;BirimKodu</code> (sekme ile ayrılmış sütunlar da kabul edilir). Bölüm/birim adı da yazılabilir.</p>
+                <p class="small text-soluk">Bölüm kodları: @(string.Join(", ", bolumler.Select(b => b.Kod))) • Birim kodları: @(string.Join(", ", birimler.Select(b => b.Kod)))</p>
+                <form asp-action="TopluEkle" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="donemToplu">Program dönemi</label>
+                        <select class="form-select" id="donemToplu" name="donemId">
+                            @foreach (var d in donemler)
+                            {
+                                if (seciliDonem == d.Id) { <option value="@d.Id" selected>@d.Ad</option> }
+                                else { <option value="@d.Id">@d.Ad</option> }
+                            }
+                        </select>
+                    </div>
+                    <textarea class="form-control kopyala-kod mb-3" name="metin" rows="9" placeholder="203301120;Ahmet;Yılmaz;BM;BIM&#10;203301121;Elif;Kaya;EEM;DEK">@ViewBag.Metin</textarea>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary" name="onizleme" value="true">@Ikon.Ciz("ara") Önizle (kaydetmeden kontrol et)</button>
+                        <button class="btn btn-primary" name="onizleme" value="false" data-onay="Uygun satırlar programa eklenecek. Devam edilsin mi?">@Ikon.Ciz("onay") Doğrudan Aktar</button>
+                    </div>
+                </form>
+                <div class="alert alert-info small mt-3 mb-0">@Ikon.Ciz("bilgi") Aynı öğrencinin aynı dönemde ikinci kaydı oluşturulmaz. Bulunamayan bölüm/birim etiketleri doğrulama için bekletilir; ad-soyad tek başına kayıt birleştirmek için kullanılmaz.</div>
+            </div>
+        </div>
+    </div>
+</div>

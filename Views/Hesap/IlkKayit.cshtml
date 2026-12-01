@@ -1,0 +1,41 @@
+@model IlkKayitModel
+@{
+    ViewData["Title"] = "Öğrenci İlk Kayıt";
+    Layout = "_GirisLayout";
+}
+<h2 class="mb-1">Öğrenci İlk Kayıt</h2>
+<p class="text-soluk mb-4">Fakülte Sekreterliği tarafından programa kabul edilen öğrenciler hesaplarını burada oluşturur. Ardından T.C. kimlik no, IBAN ve iletişim bilgilerinizi tamamlarsınız.</p>
+
+<form asp-action="IlkKayit" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="mb-3">
+        <label asp-for="OgrenciNo" class="form-label"></label>
+        <input asp-for="OgrenciNo" class="form-control" inputmode="numeric" autocomplete="username" />
+        <span asp-validation-for="OgrenciNo" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Soyad" class="form-label"></label>
+        <input asp-for="Soyad" class="form-control" />
+        <span asp-validation-for="Soyad" class="text-danger small"></span>
+    </div>
+    <div class="row g-2">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Sifre" class="form-label">Şifre</label>
+            <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Sifre" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="SifreTekrar" class="form-label">Şifre (tekrar)</label>
+            <input asp-for="SifreTekrar" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="SifreTekrar" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="form-text mb-3">En az 8 karakter; en az bir harf ve bir rakam.</div>
+    <div class="form-check mb-3">
+        <input asp-for="KvkkOnay" class="form-check-input" />
+        <label asp-for="KvkkOnay" class="form-check-label small">T.C. kimlik numarası, IBAN ve iletişim bilgilerimin İŞKUR programı ödeme ve takip süreçleri için işlenmesine ilişkin aydınlatma metnini okudum.</label>
+        <div><span asp-validation-for="KvkkOnay" class="text-danger small"></span></div>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">@Ikon.Ciz("kullanici-ekle") Hesabımı Oluştur</button>
+</form>
+<div class="text-center mt-3"><a asp-action="Giris" class="small">← Giriş ekranına dön</a></div>

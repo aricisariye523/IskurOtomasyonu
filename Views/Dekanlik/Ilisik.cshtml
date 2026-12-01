@@ -1,0 +1,88 @@
+@model List<IlisikKesmeKaydi>
+@{
+    ViewData["Title"] = "İlişik Kesme";
+    var adaylar = ViewBag.Adaylar as List<UyariSatiri> ?? new List<UyariSatiri>();
+    IlisikDurumu? durum = ViewBag.Durum;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kullanici-x") İlişik Kesme Değerlendirmeleri</h1><p>İnceleme başlatılır, karar ve gerekçe kayda alınır. Öğrencinin geçmiş kayıtları silinmez; katılım durumu güncellenir.</p></div>
+</div>
+
+@if (adaylar.Count > 0)
+{
+    <div class="su-kart border-warning">
+        <div class="su-kart-baslik"><h2>@Ikon.Ciz("uyari") Değerlendirme Gerektirenler (@adaylar.Count)</h2></div>
+        <div class="su-kart-govde p-0">
+            <div class="tablo-kaydir">
+                <table class="table">
+                    <thead><tr><th>Öğrenci</th><th>Bölüm</th><th class="text-end">Devamsızlık</th><th class="text-end">Kalan izin</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var a in adaylar)
+                        {
+                            <tr>
+                                <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@a.KatilimId" class="fw-650">@a.AdSoyad</a><div class="small text-soluk">@a.OgrenciNo</div></td>
+                                <td class="small">@a.Bolum</td>
+                                <td class="text-end fw-bold">@a.Devamsizlik</td>
+                                <td class="text-end">@Bicim.Gun(a.Izin.Kalan)</td>
+                                <td>
+                                    <form asp-action="IlisikBaslat" method="post" class="d-flex gap-2">
+                                        <input type="hidden" name="katilimId" value="@a.KatilimId" />
+                                        <input class="form-control form-control-sm" name="gerekce" required value="@(a.DevamsizlikAsan ? $"Devamsızlık sınırı ({a.Devamsizlik} gün)" : "İzin hakkı aşımı")" />
+                                        <button class="btn btn-sm btn-outline-danger text-nowrap">Başlat</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="su-sekmeler mb-3 bg-white rounded-top">
+    <a asp-action="Ilisik" class="@(durum == null ? "aktif" : "")">Tümü</a>
+    @foreach (IlisikDurumu d in Enum.GetValues(typeof(IlisikDurumu)))
+    {
+        <a asp-action="Ilisik" asp-route-durum="@d" class="@(durum == d ? "aktif" : "")">@d.Ad()</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("kalkan")<div>Kayıt yok.</div></div></div>
+}
+<div class="row g-3">
+    @foreach (var i in Model)
+    {
+        <div class="col-lg-6">
+            <div class="su-kart h-100 mb-0">
+                <div class="su-kart-baslik">
+                    <div><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@i.KatilimId" class="fw-650">@i.Katilim.Ogrenci.AdSoyad</a><div class="small text-soluk">@i.Katilim.Ogrenci.OgrenciNo • @i.Katilim.Ogrenci.Bolum.Ad</div></div>
+                    <span class="su-durum @(i.Durum == IlisikDurumu.Inceleniyor ? "sari" : i.Durum == IlisikDurumu.IlisikKesildi ? "kirmizi" : "yesil")">@i.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    <dl class="su-dl small">
+                        <dt>Gerekçe</dt><dd class="fw-normal">@i.Gerekce</dd>
+                        <dt>Başlatan</dt><dd>@i.Baslatan.GorunenAd • @Bicim.TarihSaat(i.BaslatmaZamani)</dd>
+                        @if (i.KararZamani.HasValue)
+                        {
+                            <dt>Karar</dt><dd class="fw-normal">@i.KararNotu<br /><small class="text-soluk">@(i.KararVeren?.GorunenAd) • @Bicim.TarihSaat(i.KararZamani)</small></dd>
+                        }
+                    </dl>
+                    @if (i.Durum == IlisikDurumu.Inceleniyor)
+                    {
+                        <form asp-action="IlisikKarar" asp-route-id="@i.Id" method="post" class="mt-3 border-top pt-3">
+                            <label class="form-label" for="kn@(i.Id)">Karar gerekçesi</label>
+                            <textarea class="form-control mb-2" id="kn@(i.Id)" name="kararNotu" rows="2" required placeholder="Mevzuat dayanağı, toplantı/yazı tarihi vb."></textarea>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-danger" name="karar" value="@IlisikDurumu.IlisikKesildi" data-onay="Öğrencinin programla ilişiği kesilecek ve katılımı sonlandırılacak. Emin misiniz?">@Ikon.Ciz("kullanici-x") İlişiği Kes</button>
+                                <button class="btn btn-outline-success" name="karar" value="@IlisikDurumu.DevamKarari">@Ikon.Ciz("onay") Programa Devam</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

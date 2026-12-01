@@ -1,0 +1,457 @@
+@model KayitDetayModel
+@{
+    var o = Model.Ogrenci;
+    var k = Model.Katilim;
+    ViewData["Title"] = o.AdSoyad;
+    var rol = Model.Rol;
+    bool dekanlik = rol == Rol.Dekanlik;
+    bool bolum = rol == Rol.BolumBaskani;
+    bool danisman = rol == Rol.Danisman;
+    var aktifBirim = Model.BirimGecmisi.FirstOrDefault(b => b.BitisTarihi == null);
+    var aktifDanisman = Model.DanismanGecmisi.FirstOrDefault(b => b.BitisTarihi == null);
+    var onceki = new DateTime(Model.Yil, Model.Ay, 1).AddMonths(-1);
+    var sonraki = new DateTime(Model.Yil, Model.Ay, 1).AddMonths(1);
+    var bugun = Saat.Bugun;
+    var sekmeler = new List<(string Kod, string Ad, string Ikon)>
+    {
+        ("genel", "Genel", "kullanici"), ("plan", "Plan & Takvim", "takvim"), ("devam", "Devam", "qr"),
+        ("izin", "İzin", "semsiye"), ("gorev", "Görev & Değerlendirme", "gorev"), ("atama", "Birim & Danışman", "birim")
+    };
+    if (dekanlik) { sekmeler.Add(("islem", "Yönetim İşlemleri", "ayar")); }
+    string Tc() => Model.HassasGorunur ? (o.TcKimlikNo ?? "—") : Maske.Tc(o.TcKimlikNo);
+    string Iban() => Model.HassasGorunur ? (string.IsNullOrEmpty(o.Iban) ? "—" : Dogrulama.IbanBicimle(o.Iban)) : Maske.Iban(o.Iban);
+}
+<div class="su-iz"><a asp-action="Liste">Öğrenciler</a> / @o.AdSoyad</div>
+<div class="su-baslik">
+    <div>
+        <h1>@Ikon.Ciz("kullanici") @o.AdSoyad</h1>
+        <p>@o.OgrenciNo • @o.Bolum.Ad • @k.Donem.Ad
+            <span class="su-durum @(k.Durum == KatilimDurumu.Aktif ? "yesil" : k.Durum == KatilimDurumu.IlisikKesildi ? "kirmizi" : "gri") ms-1">@k.Durum.Ad()</span>
+        </p>
+    </div>
+    <div class="su-baslik-eylem">
+        <a asp-controller="Rapor" asp-action="Index" asp-route-Tur="yillik" asp-route-KatilimId="@k.Id" asp-route-Yil="@Model.Yil" class="btn btn-outline-primary">@Ikon.Ciz("rapor") Yıllık rapor</a>
+        @if (dekanlik) { <a asp-action="ProfilDuzenle" asp-route-id="@k.Id" class="btn btn-primary">@Ikon.Ciz("duzenle") Düzenle</a> }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="su-istatistik"><div class="su-istatistik-ikon">@Ikon.Ciz("takvim")</div><div><div class="su-istatistik-deger">@Model.AyOzet.GerceklesenGun <small class="fs-6 text-soluk">/ @Model.AyOzet.PlanlananGun</small></div><div class="su-istatistik-etiket">@Bicim.AyYil(Model.Yil, Model.Ay) gün</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="su-istatistik yesil"><div class="su-istatistik-ikon">@Ikon.Ciz("saat")</div><div><div class="su-istatistik-deger">@Bicim.SaatMetni(Model.AyOzet.GerceklesenDakika)</div><div class="su-istatistik-etiket">Bu ay çalışılan saat</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="su-istatistik altin"><div class="su-istatistik-ikon">@Ikon.Ciz("semsiye")</div><div><div class="su-istatistik-deger">@Bicim.Gun(Model.Izin.Kalan) <small class="fs-6 text-soluk">/ @Bicim.Gun(Model.Izin.Hak)</small></div><div class="su-istatistik-etiket">Kalan izin</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="su-istatistik @(Model.Devamsizlik > 0 ? "kirmizi" : "yesil")"><div class="su-istatistik-ikon">@Ikon.Ciz("uyari")</div><div><div class="su-istatistik-deger">@Model.Devamsizlik</div><div class="su-istatistik-etiket">Toplam devamsızlık</div></div></div></div>
+</div>
+
+<div class="su-kart">
+    <nav class="su-sekmeler" aria-label="Öğrenci sekmeleri">
+        @foreach (var s in sekmeler)
+        {
+            <a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="@s.Kod" asp-route-yil="@Model.Yil" asp-route-ay="@Model.Ay" class="@(Model.Sekme == s.Kod ? "aktif" : "")">@Ikon.Ciz(s.Ikon) @s.Ad</a>
+        }
+    </nav>
+    <div class="su-kart-govde">
+        @switch (Model.Sekme)
+        {
+            case "plan":
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3 align-items-center">
+                    <div class="d-flex gap-1">
+                        <a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="plan" asp-route-yil="@onceki.Year" asp-route-ay="@onceki.Month" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("sol")</a>
+                        <span class="btn btn-sm btn-primary disabled opacity-100">@Bicim.AyYil(Model.Yil, Model.Ay)</span>
+                        <a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="plan" asp-route-yil="@sonraki.Year" asp-route-ay="@sonraki.Month" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("sag")</a>
+                    </div>
+                    @{ var buPlan = Model.Planlar.FirstOrDefault(p => p.Yil == Model.Yil && p.Ay == Model.Ay); }
+                    @if (buPlan != null)
+                    {
+                        <div class="d-flex gap-2 align-items-center">
+                            <span class="badge text-bg-@(buPlan.Durum.Rozet())">@buPlan.Durum.Ad()</span>
+                            @if (dekanlik) { <a asp-controller="Dekanlik" asp-action="PlanDetay" asp-route-id="@buPlan.Id" class="btn btn-sm btn-outline-primary">Onay ekranı</a> }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="su-durum gri">Bu ay için plan yok</span>
+                    }
+                </div>
+                <partial name="_Takvim" model="new TakvimGorunumModel { Gunler = Model.Takvim, Duzenlenebilir = false }" />
+                <h3 class="h6 mt-4">Tüm aylık planlar</h3>
+                <div class="tablo-kaydir">
+                    <table class="table table-sm">
+                        <thead><tr><th>Ay</th><th>Durum</th><th class="text-end">Gün</th><th>Gönderim</th><th>Onay</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.Planlar)
+                            {
+                                <tr>
+                                    <td><a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="plan" asp-route-yil="@p.Yil" asp-route-ay="@p.Ay">@Bicim.AyYil(p.Yil, p.Ay)</a></td>
+                                    <td><span class="badge text-bg-@(p.Durum.Rozet())">@p.Durum.Ad()</span></td>
+                                    <td class="text-end">@p.Gunler.Count</td>
+                                    <td class="small">@Bicim.TarihSaat(p.GonderimZamani)</td>
+                                    <td class="small">@Bicim.TarihSaat(p.OnayZamani)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                if (Model.Dersler.Count > 0)
+                {
+                    <h3 class="h6 mt-4">Ders programı beyanı</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var d in Model.Dersler)
+                        {
+                            <span class="su-durum sari">@Etiketler.HaftaGunuAd(d.HaftaGunu) • @d.Dilim.Ad()@(string.IsNullOrEmpty(d.DersAdi) ? "" : " • " + d.DersAdi)</span>
+                        }
+                    </div>
+                }
+                break;
+
+            case "devam":
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                    <div class="d-flex gap-1">
+                        <a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="devam" asp-route-yil="@onceki.Year" asp-route-ay="@onceki.Month" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("sol")</a>
+                        <span class="btn btn-sm btn-primary disabled opacity-100">@Bicim.AyYil(Model.Yil, Model.Ay)</span>
+                        <a asp-action="Detay" asp-route-id="@k.Id" asp-route-sekme="devam" asp-route-yil="@sonraki.Year" asp-route-ay="@sonraki.Month" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("sag")</a>
+                    </div>
+                    <div class="small">Planlanan <b>@Model.AyOzet.PlanlananGun</b> • Çalıştı <b>@Model.AyOzet.GerceklesenGun</b> • İzinli <b>@Model.AyOzet.IzinliGun</b> • Gelmedi <b class="text-danger">@Model.AyOzet.GelmediGun</b></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <div class="tablo-kaydir">
+                            <table class="table table-sm">
+                                <thead><tr><th>Tarih</th><th>Dilim</th><th>Durum</th><th>Kaynak / saat</th><th class="text-end">Süre</th></tr></thead>
+                                <tbody>
+                                    @foreach (var g in Model.AyOzet.Gunler.Values.OrderBy(x => x.Tarih))
+                                    {
+                                        <tr>
+                                            <td class="text-nowrap">@g.Tarih.ToString("dd.MM ddd")</td>
+                                            <td class="small">@(g.Dilim?.Ad() ?? "Plan dışı")</td>
+                                            <td><span class="pk pk-@(g.Kod)">@g.Kod</span></td>
+                                            <td class="small">@(g.Kaynak?.Ad()) @(g.OkutmaZamani?.ToString("HH:mm"))</td>
+                                            <td class="text-end small">@(g.GercekDakika > 0 ? Bicim.SaatMetni(g.GercekDakika) + " sa" : "")</td>
+                                        </tr>
+                                    }
+                                    @if (Model.AyOzet.Gunler.Count == 0) { <tr><td colspan="5" class="text-soluk text-center">Bu ay için kayıt yok.</td></tr> }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        @if (dekanlik || bolum)
+                        {
+                            <div class="p-3 rounded mb-3" style="background:#f4f7fc">
+                                <h3 class="h6">@Ikon.Ciz("duzenle") Devam kaydı işle / düzelt</h3>
+                                <form asp-action="DevamDuzelt" asp-route-id="@k.Id" method="post">
+                                    <div class="row g-2">
+                                        <div class="col-6"><label class="form-label small" for="dt">Tarih</label><input type="date" class="form-control form-control-sm" id="dt" name="tarih" max="@bugun.ToString("yyyy-MM-dd")" value="@bugun.ToString("yyyy-MM-dd")" required /></div>
+                                        <div class="col-6">
+                                            <label class="form-label small" for="dd">Durum</label>
+                                            <select class="form-select form-select-sm" id="dd" name="durum">
+                                                <option value="Geldi">Geldi</option><option value="Gelmedi">Gelmedi</option><option value="Izinli">İzinli (mazeretli)</option><option value="Kaldir">Kaydı kaldır</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6"><label class="form-label small" for="dk">Süre (dk, boşsa plan)</label><input type="number" class="form-control form-control-sm" id="dk" name="dakika" min="0" max="720" /></div>
+                                        <div class="col-6"><label class="form-label small" for="gr">Gerekçe</label><input class="form-control form-control-sm" id="gr" name="gerekce" required maxlength="500" /></div>
+                                    </div>
+                                    <button class="btn btn-sm btn-primary mt-2">Kaydet</button>
+                                    <div class="form-text">Düzeltmeler eski/yeni değer, gerekçe ve işlemi yapan kullanıcıyla saklanır.</div>
+                                </form>
+                            </div>
+                        }
+                        <h3 class="h6">@Ikon.Ciz("gecmis") Düzeltme geçmişi</h3>
+                        @if (Model.Duzeltmeler.Count == 0) { <div class="small text-soluk">Düzeltme yok.</div> }
+                        <ul class="su-cizelge small">
+                            @foreach (var d in Model.Duzeltmeler)
+                            {
+                                <li><b>@Bicim.Tarih(d.Tarih)</b>: @(d.EskiDurum ?? "kayıt yok") → @d.YeniDurum<br /><small>@Bicim.TarihSaat(d.Zaman) • @d.Kullanici.GorunenAd • @d.Gerekce</small></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                break;
+
+            case "izin":
+                <div class="row g-3">
+                    <div class="col-lg-4">
+                        <dl class="su-dl">
+                            <dt>Toplam hak</dt><dd>@Bicim.Gun(Model.Izin.Hak) gün</dd>
+                            <dt>Kullanılan</dt><dd>@Bicim.Gun(Model.Izin.Kullanilan) gün</dd>
+                            <dt>Onay bekleyen</dt><dd>@Bicim.Gun(Model.Izin.Bekleyen) gün</dd>
+                            <dt>Kalan</dt><dd class="@(Model.Izin.Kalan <= 0 ? "text-danger" : "")">@Bicim.Gun(Model.Izin.Kalan) gün</dd>
+                            <dt>Sağlık raporu</dt><dd>@Bicim.Gun(Model.Izin.SaglikRaporuGun) gün</dd>
+                            <dt>Devamsızlık</dt><dd>@Model.Devamsizlik gün</dd>
+                        </dl>
+                        <div class="su-ilerleme mt-3 @(Model.Izin.YuzdeKullanim >= 80 ? "tehlike" : "")"><span style="width:@(Model.Izin.YuzdeKullanim)%"></span></div>
+                        @if (dekanlik)
+                        {
+                            <form asp-action="KotaDegistir" asp-route-id="@k.Id" method="post" class="mt-4 p-3 rounded" style="background:#f4f7fc">
+                                <h3 class="h6">İzin hakkını değiştir</h3>
+                                <div class="row g-2">
+                                    <div class="col-4"><input type="number" class="form-control form-control-sm" name="yeniKota" min="0" max="60" value="@((int)Model.Izin.Hak)" aria-label="Yeni izin hakkı" /></div>
+                                    <div class="col-8"><input class="form-control form-control-sm" name="gerekce" placeholder="Gerekçe (zorunlu)" required /></div>
+                                </div>
+                                <button class="btn btn-sm btn-primary mt-2">Güncelle</button>
+                                <div class="form-text">Önceki ve yeni değer, gerekçe ve tarih kaydedilir.</div>
+                            </form>
+                        }
+                    </div>
+                    <div class="col-lg-8">
+                        <div class="tablo-kaydir">
+                            <table class="table table-sm">
+                                <thead><tr><th>Tarih</th><th>Tür</th><th>Gün</th><th>Durum</th><th>Karar</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var t in Model.Izinler)
+                                    {
+                                        <tr>
+                                            <td class="text-nowrap small">@Bicim.Tarih(t.BaslangicTarihi)@(t.BitisTarihi != t.BaslangicTarihi ? " – " + Bicim.Tarih(t.BitisTarihi) : "")</td>
+                                            <td class="small">@t.Tur.Ad()<div class="text-soluk">@t.Gerekce</div></td>
+                                            <td class="small">@Bicim.Gun(t.GunSayisi)</td>
+                                            <td><span class="badge text-bg-@(t.Durum.Rozet())">@t.Durum.Ad()</span></td>
+                                            <td class="small">@Bicim.TarihSaat(t.KararTarihi) <span class="text-soluk">@(t.KararVeren?.GorunenAd)</span></td>
+                                            <td>@if (!string.IsNullOrEmpty(t.BelgeDepoAdi)) { <a asp-controller="Belge" asp-action="Izin" asp-route-id="@t.Id" target="_blank" title="Belge">@Ikon.Ciz("dosya")</a> }</td>
+                                        </tr>
+                                    }
+                                    @if (Model.Izinler.Count == 0) { <tr><td colspan="6" class="text-soluk text-center">İzin talebi yok.</td></tr> }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (dekanlik && Model.Izinler.Any(t => t.Durum == IzinDurumu.Bekliyor))
+                        {
+                            <a asp-controller="Dekanlik" asp-action="Izinler" asp-route-arama="@o.OgrenciNo" class="btn btn-sm btn-primary">Bekleyen talepleri değerlendir</a>
+                        }
+                        <h3 class="h6 mt-4">İzin hareketleri</h3>
+                        <ul class="su-cizelge small">
+                            @foreach (var h in Model.IzinHareketleri)
+                            {
+                                <li class="@(h.Tur == IzinHareketTuru.KotaDegisikligi ? "altin" : "")">
+                                    <b>@h.Tur.Ad()</b>
+                                    @(h.Tur == IzinHareketTuru.KotaDegisikligi ? $"{Bicim.Gun(h.EskiKota ?? 0)} → {Bicim.Gun(h.YeniKota ?? 0)} gün" : (h.Tur == IzinHareketTuru.Iade ? "+" : "−") + Bicim.Gun(h.Gun) + " gün")
+                                    <br /><small>@Bicim.TarihSaat(h.Zaman) • @h.Kullanici.GorunenAd • @h.Aciklama</small>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                break;
+
+            case "gorev":
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <h3 class="h6">Görevler</h3>
+                        @if (Model.Gorevler.Count == 0) { <div class="small text-soluk mb-3">Görev yok.</div> }
+                        @foreach (var g in Model.Gorevler)
+                        {
+                            <div class="border rounded p-3 mb-2">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <b>@g.Baslik</b>
+                                    <span class="badge text-bg-@(g.Durum.Rozet())">@g.Durum.Ad()</span>
+                                </div>
+                                <div class="small text-soluk">@g.Danisman.GorunenAd • Atanma @Bicim.Tarih(g.AtanmaTarihi) • Hedef @Bicim.Tarih(g.HedefTarih)</div>
+                                @if (!string.IsNullOrEmpty(g.Aciklama)) { <div class="small mt-1">@g.Aciklama</div> }
+                                @if (danisman)
+                                {
+                                    <form asp-controller="Danisman" asp-action="GorevDurum" asp-route-id="@g.Id" method="post" class="d-flex gap-2 mt-2 flex-wrap">
+                                        <select class="form-select form-select-sm w-auto" name="durum" aria-label="Durum">
+                                            @foreach (GorevDurumu d in Enum.GetValues(typeof(GorevDurumu))) { <option value="@d" selected="@(g.Durum == d)">@d.Ad()</option> }
+                                        </select>
+                                        <input class="form-control form-control-sm flex-fill" name="not" placeholder="Not" style="min-width:140px" />
+                                        <button class="btn btn-sm btn-primary">Güncelle</button>
+                                    </form>
+                                }
+                                @if (g.Gecmis.Count > 0)
+                                {
+                                    <details class="su-acilir mt-2"><summary class="small text-primary">Geçmiş (@g.Gecmis.Count)</summary>
+                                        <ul class="su-cizelge small mt-2">
+                                            @foreach (var h in g.Gecmis.OrderByDescending(x => x.Zaman))
+                                            {
+                                                <li>@(h.EskiDurum?.Ad() ?? "—") → <b>@h.YeniDurum.Ad()</b> • @Bicim.TarihSaat(h.Zaman) • @h.Kullanici.GorunenAd<div class="text-soluk">@h.Not</div></li>
+                                            }
+                                        </ul>
+                                    </details>
+                                }
+                            </div>
+                        }
+                        @if (danisman && k.Durum == KatilimDurumu.Aktif)
+                        {
+                            <form asp-controller="Danisman" asp-action="GorevEkle" method="post" class="p-3 rounded mt-3" style="background:#f4f7fc">
+                                <h3 class="h6">@Ikon.Ciz("arti") Yeni görev</h3>
+                                <input type="hidden" name="katilimId" value="@k.Id" />
+                                <input class="form-control form-control-sm mb-2" name="baslik" placeholder="Görev başlığı" required maxlength="200" />
+                                <textarea class="form-control form-control-sm mb-2" name="aciklama" rows="2" placeholder="Açıklama"></textarea>
+                                <div class="d-flex gap-2"><input type="date" class="form-control form-control-sm" name="hedefTarih" min="@bugun.ToString("yyyy-MM-dd")" aria-label="Hedef tarih" /><button class="btn btn-sm btn-primary text-nowrap">Görev ver</button></div>
+                            </form>
+                        }
+                    </div>
+                    <div class="col-lg-5">
+                        <h3 class="h6">Değerlendirme notları</h3>
+                        @if (danisman)
+                        {
+                            <form asp-controller="Danisman" asp-action="NotEkle" method="post" class="mb-3">
+                                <input type="hidden" name="katilimId" value="@k.Id" />
+                                <textarea class="form-control form-control-sm mb-2" name="not" rows="2" placeholder="Öğrenciyle ilgili açıklama / değerlendirme" required maxlength="2000"></textarea>
+                                <button class="btn btn-sm btn-primary">Not ekle</button>
+                            </form>
+                        }
+                        <ul class="su-cizelge small">
+                            @foreach (var n in Model.Notlar)
+                            {
+                                <li>@n.Not<br /><small>@n.Yazan.GorunenAd • @Bicim.TarihSaat(n.Zaman)@(n.Gorev != null ? " • " + n.Gorev.Baslik : "")</small></li>
+                            }
+                        </ul>
+                        @if (Model.Notlar.Count == 0) { <div class="small text-soluk">Not yok.</div> }
+
+                        <h3 class="h6 mt-4">Devamsızlık bildirimleri</h3>
+                        @if (danisman)
+                        {
+                            <form asp-controller="Danisman" asp-action="DevamsizlikBildir" method="post" class="mb-3 p-3 rounded" style="background:var(--su-kirmizi-acik)">
+                                <input type="hidden" name="katilimId" value="@k.Id" />
+                                <div class="d-flex gap-2 mb-2"><input type="date" class="form-control form-control-sm" name="tarih" max="@bugun.ToString("yyyy-MM-dd")" value="@bugun.ToString("yyyy-MM-dd")" required aria-label="Tarih" /></div>
+                                <textarea class="form-control form-control-sm mb-2" name="aciklama" rows="2" placeholder="Öğrencinin gelmediği / devam sorunu yaşadığı durum" required></textarea>
+                                <button class="btn btn-sm btn-danger">@Ikon.Ciz("bayrak") Bölüm başkanına bildir</button>
+                            </form>
+                        }
+                        <ul class="su-cizelge small">
+                            @foreach (var b in Model.Bildirimler)
+                            {
+                                <li><b>@Bicim.Tarih(b.Tarih)</b> <span class="badge text-bg-@(b.Durum.Rozet())">@b.Durum.Ad()</span><div>@b.Aciklama</div><small>@b.Bildiren.GorunenAd • @Bicim.TarihSaat(b.BildirimZamani)</small>@if (!string.IsNullOrEmpty(b.BolumNotu)){<div class="text-soluk">Bölüm: @b.BolumNotu</div>}</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                break;
+
+            case "atama":
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <h3 class="h6">@Ikon.Ciz("birim") Çalıştığı birim</h3>
+                        <p class="fw-650">@(aktifBirim?.Birim.Ad ?? "Atanmadı")</p>
+                        @if (dekanlik && k.Durum == KatilimDurumu.Aktif)
+                        {
+                            <form asp-action="BirimAta" asp-route-id="@k.Id" method="post" class="p-3 rounded mb-3" style="background:#f4f7fc">
+                                <div class="row g-2">
+                                    <div class="col-md-7"><select class="form-select form-select-sm" name="birimId" required aria-label="Birim">@foreach (var b in Model.Birimler){<option value="@b.Id" selected="@(aktifBirim?.BirimId == b.Id)">@b.Ad</option>}</select></div>
+                                    <div class="col-md-5"><input type="date" class="form-control form-control-sm" name="baslangic" value="@bugun.ToString("yyyy-MM-dd")" aria-label="Başlangıç" /></div>
+                                    <div class="col-12"><input class="form-control form-control-sm" name="aciklama" placeholder="Açıklama (isteğe bağlı)" /></div>
+                                </div>
+                                <button class="btn btn-sm btn-primary mt-2">@(aktifBirim == null ? "Birim ata" : "Birimi değiştir")</button>
+                            </form>
+                        }
+                        <ul class="su-cizelge small">
+                            @foreach (var b in Model.BirimGecmisi)
+                            {
+                                <li class="@(b.BitisTarihi == null ? "altin" : "")"><b>@b.Birim.Ad</b> • @Bicim.Tarih(b.BaslangicTarihi) – @(b.BitisTarihi.HasValue ? Bicim.Tarih(b.BitisTarihi) : "devam ediyor")<br /><small>Atayan: @b.Atayan.GorunenAd @(string.IsNullOrEmpty(b.Aciklama) ? "" : "• " + b.Aciklama)</small></li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="col-lg-6">
+                        <h3 class="h6">@Ikon.Ciz("kullanici") Danışman öğretim elemanı</h3>
+                        <p class="fw-650">@(aktifDanisman?.Danisman.GorunenAd ?? "Atanmadı")</p>
+                        @if (bolum && k.Durum == KatilimDurumu.Aktif)
+                        {
+                            <form asp-action="DanismanAta" asp-route-id="@k.Id" method="post" class="p-3 rounded mb-3 d-flex gap-2" style="background:#f4f7fc">
+                                <select class="form-select form-select-sm" name="danismanId" required aria-label="Danışman">
+                                    <option value="">Danışman seçin…</option>
+                                    @foreach (var d in Model.Danismanlar) { <option value="@d.Id">@d.GorunenAd</option> }
+                                </select>
+                                <button class="btn btn-sm btn-primary text-nowrap">@(aktifDanisman == null ? "Ata" : "Değiştir")</button>
+                            </form>
+                        }
+                        <ul class="su-cizelge small">
+                            @foreach (var d in Model.DanismanGecmisi)
+                            {
+                                <li class="@(d.BitisTarihi == null ? "altin" : "")"><b>@d.Danisman.GorunenAd</b> • @Bicim.Tarih(d.BaslangicTarihi) – @(d.BitisTarihi.HasValue ? Bicim.Tarih(d.BitisTarihi) : "devam ediyor")<br /><small>Atayan: @d.Atayan.GorunenAd</small></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                break;
+
+            case "islem":
+                if (dekanlik)
+                {
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <h3 class="h6">Katılım durumu</h3>
+                            <form asp-action="DurumDegistir" asp-route-id="@k.Id" method="post" class="p-3 rounded" style="background:#f4f7fc">
+                                <select class="form-select form-select-sm mb-2" name="durum" aria-label="Durum">
+                                    @foreach (var d in new[] { KatilimDurumu.Aktif, KatilimDurumu.Pasif, KatilimDurumu.Tamamlandi }) { <option value="@d" selected="@(k.Durum == d)">@d.Ad()</option> }
+                                </select>
+                                <input class="form-control form-control-sm mb-2" name="gerekce" placeholder="Gerekçe (zorunlu)" required />
+                                <button class="btn btn-sm btn-primary" data-onay="Katılım durumu değiştirilsin mi? Pasif öğrencinin plan, izin ve karekod işlemleri kapanır.">Kaydet</button>
+                                <div class="form-text">Geçmiş kayıtlar silinmez. İlişik kesme ayrı değerlendirme süreciyle yapılır.</div>
+                            </form>
+                        </div>
+                        <div class="col-lg-6">
+                            <h3 class="h6">İlişik kesme değerlendirmesi</h3>
+                            @if (Model.IlisikKayitlari.Any(i => i.Durum == IlisikDurumu.Inceleniyor))
+                            {
+                                <div class="alert alert-warning small">Açık bir değerlendirme var. <a asp-controller="Dekanlik" asp-action="Ilisik">Karar ekranına git</a></div>
+                            }
+                            else if (k.Durum == KatilimDurumu.Aktif)
+                            {
+                                <form asp-controller="Dekanlik" asp-action="IlisikBaslat" method="post" class="p-3 rounded" style="background:var(--su-kirmizi-acik)">
+                                    <input type="hidden" name="katilimId" value="@k.Id" />
+                                    <textarea class="form-control form-control-sm mb-2" name="gerekce" rows="2" required placeholder="İnceleme gerekçesi"></textarea>
+                                    <button class="btn btn-sm btn-danger">Değerlendirme başlat</button>
+                                </form>
+                            }
+                            <ul class="su-cizelge small mt-3">
+                                @foreach (var i in Model.IlisikKayitlari)
+                                {
+                                    <li><b>@i.Durum.Ad()</b> • @Bicim.TarihSaat(i.BaslatmaZamani)<div>@i.Gerekce</div>@if (i.KararZamani.HasValue){<small>Karar: @i.KararNotu (@(i.KararVeren?.GorunenAd), @Bicim.TarihSaat(i.KararZamani))</small>}</li>
+                                }
+                            </ul>
+                            @if (o.KullaniciId.HasValue)
+                            {
+                                <h3 class="h6 mt-4">Öğrenci hesabı</h3>
+                                <form asp-controller="Tanimlar" asp-action="SifreSifirla" asp-route-id="@o.KullaniciId" method="post" data-onay="Öğrenci için geçici şifre oluşturulsun mu?">
+                                    <button class="btn btn-sm btn-outline-secondary">@Ikon.Ciz("anahtar") Şifre sıfırla</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                }
+                break;
+
+            default:
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <h3 class="h6 mb-3">@Ikon.Ciz("kullanici") Kişisel bilgiler</h3>
+                        <dl class="su-dl">
+                            <dt>Ad Soyad</dt><dd>@o.AdSoyad</dd>
+                            <dt>Öğrenci No</dt><dd>@o.OgrenciNo</dd>
+                            <dt>T.C. Kimlik No</dt><dd class="kopyala-kod">@Tc()</dd>
+                            <dt>IBAN</dt><dd class="kopyala-kod">@Iban()</dd>
+                            <dt>E-posta</dt><dd>@(o.Eposta ?? "—")</dd>
+                            <dt>Telefon</dt><dd>@(Model.HassasGorunur || danisman || bolum ? (o.Telefon ?? "—") : Maske.Telefon(o.Telefon))</dd>
+                            <dt>Bölüm</dt><dd>@o.Bolum.Ad</dd>
+                            <dt>Profil</dt><dd>@(o.ProfilTamam ? "Tamamlandı" : o.KullaniciId.HasValue ? "Eksik" : "Hesap oluşturulmadı")</dd>
+                        </dl>
+                        @if (!Model.HassasGorunur)
+                        {
+                            <div class="small text-soluk mt-2">@Ikon.Ciz("kilit") T.C. kimlik no ve IBAN yalnızca Dekanlık / Fakülte Sekreterliği tarafından açık görüntülenir.</div>
+                        }
+                    </div>
+                    <div class="col-lg-6">
+                        <h3 class="h6 mb-3">@Ikon.Ciz("katman") Program katılımı</h3>
+                        <dl class="su-dl">
+                            <dt>Dönem</dt><dd>@k.Donem.Ad</dd>
+                            <dt>Kayıt yılı</dt><dd>@k.KayitYili</dd>
+                            <dt>Başlangıç – bitiş</dt><dd>@Bicim.Tarih(k.BaslangicTarihi) – @Bicim.Tarih(k.BitisTarihi)</dd>
+                            <dt>Durum</dt><dd>@k.Durum.Ad()@(string.IsNullOrEmpty(k.DurumGerekcesi) ? "" : " • " + k.DurumGerekcesi)</dd>
+                            <dt>Birim</dt><dd>@(aktifBirim?.Birim.Ad ?? "Atanmadı")</dd>
+                            <dt>Danışman</dt><dd>@(aktifDanisman?.Danisman.GorunenAd ?? "Atanmadı")</dd>
+                        </dl>
+                        @if (Model.DigerKatilimlar.Count > 0)
+                        {
+                            <h3 class="h6 mt-4">Diğer dönemler</h3>
+                            <ul class="su-cizelge small">
+                                @foreach (var d in Model.DigerKatilimlar)
+                                {
+                                    <li><a asp-action="Detay" asp-route-id="@d.Id">@d.Donem.Ad</a> • @d.Durum.Ad() <small>(@Bicim.Tarih(d.BaslangicTarihi) – @Bicim.Tarih(d.BitisTarihi))</small></li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+                break;
+        }
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@model List<DenetimKaydi>
+@{
+    ViewData["Title"] = "Denetim Kayıtları";
+    int sayfa = ViewBag.Sayfa, sayfaSayisi = ViewBag.SayfaSayisi, toplam = ViewBag.Toplam;
+    DateTime? bas = ViewBag.Bas, bit = ViewBag.Bit;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kalkan") Denetim Kayıtları</h1><p>Giriş, hassas veri görüntüleme, değişiklik ve dışa aktarma işlemleri. T.C. kimlik no ve IBAN değerleri kayda yazılmaz.</p></div>
+</div>
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label" for="bas">Başlangıç</label><input type="date" class="form-control" id="bas" name="bas" value="@(bas?.ToString("yyyy-MM-dd"))" /></div>
+        <div class="col-6 col-md-2"><label class="form-label" for="bit">Bitiş</label><input type="date" class="form-control" id="bit" name="bit" value="@(bit?.ToString("yyyy-MM-dd"))" /></div>
+        <div class="col-md-3"><label class="form-label" for="islem">İşlem</label><input class="form-control" id="islem" name="islem" value="@ViewBag.Islem" placeholder="ör. Izin, Giris, Rapor" /></div>
+        <div class="col-md-3"><label class="form-label" for="kullanici">Kullanıcı</label><input class="form-control" id="kullanici" name="kullanici" value="@ViewBag.Kullanici" /></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">@Ikon.Ciz("filtre") Filtrele</button></div>
+    </div>
+</form>
+<div class="su-kart">
+    <div class="su-kart-baslik"><h2>@toplam kayıt</h2></div>
+    <div class="su-kart-govde p-0">
+        <div class="tablo-kaydir">
+            <table class="table table-sm table-hover">
+                <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Varlık</th><th>Detay</th><th>IP</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        <tr class="@(d.Islem.Contains("Basarisiz") ? "tehlike" : d.Islem.Contains("Hassas") || d.Islem.Contains("Rapor") ? "uyari" : "")">
+                            <td class="text-nowrap small">@d.Zaman.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                            <td class="small">@(d.KullaniciAdi ?? "—")</td>
+                            <td class="small fw-650">@d.Islem</td>
+                            <td class="small text-soluk">@d.Varlik @d.VarlikId</td>
+                            <td class="small">@d.Detay</td>
+                            <td class="small text-soluk">@d.IpAdresi</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<partial name="_Sayfalama" model="new SayfalamaModel { Sayfa = sayfa, SayfaSayisi = sayfaSayisi }" />

@@ -1,0 +1,239 @@
+@model OgrenciPanelModel
+@{
+    ViewData["Title"] = "Ana Panel";
+    var o = Model.Katilim.Ogrenci;
+    var simdi = Saat.Simdi;
+    var bugun = simdi.Date;
+    int sinir = (int)ViewBag.DevamsizlikSiniri;
+    string selam = simdi.Hour < 12 ? "Günaydın" : simdi.Hour < 18 ? "İyi günler" : "İyi akşamlar";
+    int hedef = Math.Max(0, Model.BuAy.PlanlananGun - Model.BuAy.IzinliGun - Model.BuAy.KalanPlanliGun);
+    int gerceklesmeYuzde = hedef > 0 ? Math.Min(100, Model.BuAy.GerceklesenGun * 100 / hedef) : 0;
+    int ayYuzde = Model.BuAy.PlanlananGun > 0 ? Math.Min(100, (Model.BuAy.GerceklesenGun + Model.BuAy.IzinliGun) * 100 / Model.BuAy.PlanlananGun) : 0;
+    int izinYuzde = Model.Izin.Hak > 0 ? (int)Math.Max(0, Math.Min(100, Math.Round(Model.Izin.Kalan * 100 / Model.Izin.Hak))) : 0;
+    bool sonrakiPlanGerekli = Model.SonrakiAyPlan == null || Model.SonrakiAyPlan == PlanDurumu.Taslak;
+    bool kurulumEksik = !o.ProfilTamam || !Model.DersBeyaniVar || Model.BuAy.PlanDurumu == null;
+}
+
+<section class="su-hero">
+    <div class="su-hero-sol">
+        <div class="su-hero-tarih">@Ikon.Ciz("takvim") @bugun.ToString("dd MMMM yyyy, dddd")</div>
+        <h1>@selam, @o.Ad</h1>
+        <p>@o.Bolum.Ad • @Model.Katilim.Donem.Ad</p>
+        <div class="su-hero-etiketler">
+            <span>@Ikon.Ciz("birim") @(Model.Birim ?? "Birim ataması bekleniyor")</span>
+            <span>@Ikon.Ciz("kullanici") @(Model.Danisman ?? "Danışman ataması bekleniyor")</span>
+            <span class="@(Model.Katilim.Durum == KatilimDurumu.Aktif ? "yesil" : "")">@Ikon.Ciz("onay") Program: @Model.Katilim.Durum.Ad()</span>
+        </div>
+    </div>
+    <div class="su-hero-bugun">
+        <div class="su-hero-bugun-baslik">Bugün</div>
+        @if (Model.BugunIzinli)
+        {
+            <div class="su-hero-durum"><span class="pk pk-İ">İ</span> İzinlisiniz</div>
+            <div class="small">Onaylı izin kaydınız var.</div>
+        }
+        else if (Model.BugunDevam != null)
+        {
+            <div class="su-hero-durum"><span class="pk pk-1">✓</span> Devamınız alındı</div>
+            <div class="small">@((Model.BugunDevam.OkutmaZamani ?? Model.BugunDevam.KayitZamani).ToString("HH:mm")) • @Model.BugunDevam.Kaynak.Ad()</div>
+        }
+        else if (Model.BugunPlan != null)
+        {
+            <div class="su-hero-durum">@Ikon.Ciz("saat") Çalışma gününüz</div>
+            <div class="small mb-2">@Model.BugunPlan.Dilim.Ad() • @(Model.Birim ?? "birim atanmadı")</div>
+            <a asp-action="Devam" class="btn btn-altin btn-sm w-100">@Ikon.Ciz("qr") Karekodu Okut</a>
+        }
+        else
+        {
+            <div class="su-hero-durum">@Ikon.Ciz("ev") Planlı gün değil</div>
+            <div class="small">Bugün çalışma planınızda yok.</div>
+        }
+    </div>
+</section>
+
+@if (kurulumEksik)
+{
+    <div class="su-kart su-baslangic">
+        <div class="su-kart-baslik"><h2>@Ikon.Ciz("bayrak") Programa başlamak için adımlar</h2></div>
+        <div class="su-kart-govde">
+            <div class="su-adimlar">
+                <a asp-action="Profil" class="su-adim @(o.ProfilTamam ? "tamam" : "aktif")">
+                    <span class="su-adim-no">@(o.ProfilTamam ? "✓" : "1")</span>
+                    <span><b>Profilini tamamla</b><small>T.C. kimlik no, IBAN, e-posta ve telefon</small></span>
+                </a>
+                <a asp-action="DersProgrami" class="su-adim @(Model.DersBeyaniVar ? "tamam" : "aktif")">
+                    <span class="su-adim-no">@(Model.DersBeyaniVar ? "✓" : "2")</span>
+                    <span><b>Ders programını gir</b><small>Ders olan günler takvimde sarı görünür</small></span>
+                </a>
+                <a asp-action="Plan" class="su-adim @(Model.BuAy.PlanDurumu != null ? "tamam" : (o.ProfilTamam || Model.DersBeyaniVar) ? "aktif" : "")">
+                    <span class="su-adim-no">@(Model.BuAy.PlanDurumu != null ? "✓" : "3")</span>
+                    <span><b>Aylık planı gönder</b><small>Haftada en az 1, en fazla 3 gün</small></span>
+                </a>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="su-hizli mb-4">
+    <a asp-action="Plan" class="su-hizli-oge">
+        <span class="su-hizli-ikon mavi">@Ikon.Ciz("takvim")</span>
+        <span><b>Çalışma Planım</b><small>@Bicim.AyYil(bugun.Year, bugun.Month): @(Model.BuAy.PlanDurumu?.Ad() ?? "oluşturulmadı")</small></span>
+    </a>
+    <a asp-action="Devam" class="su-hizli-oge">
+        <span class="su-hizli-ikon yesil">@Ikon.Ciz("qr")</span>
+        <span><b>Karekod & Devam</b><small>Bu ay @Model.BuAy.GerceklesenGun gün çalıştınız</small></span>
+    </a>
+    <a asp-action="Izinler" class="su-hizli-oge">
+        <span class="su-hizli-ikon altin">@Ikon.Ciz("semsiye")</span>
+        <span><b>İzin Talebi</b><small>@(Model.BekleyenIzinTalebi > 0 ? Model.BekleyenIzinTalebi + " talep onay bekliyor" : "Kalan hak " + Bicim.Gun(Model.Izin.Kalan) + " gün")</small></span>
+    </a>
+    <a asp-action="Gorevler" class="su-hizli-oge">
+        <span class="su-hizli-ikon mor">@Ikon.Ciz("gorev")</span>
+        <span><b>Görevlerim</b><small>@Model.AcikGorevler.Count açık • @Model.TamamlananGorev/@Model.ToplamGorev tamamlandı</small></span>
+    </a>
+</div>
+
+<div class="row g-3 mb-1">
+    <div class="col-6 col-xl-3">
+        <div class="su-istatistik halkali">
+            <div class="su-halka" style="--deger:@(ayYuzde)"><span>%@ayYuzde</span></div>
+            <div><div class="su-istatistik-deger">@Model.BuAy.GerceklesenGun <small class="fs-6 text-soluk">/ @Model.BuAy.PlanlananGun gün</small></div><div class="su-istatistik-etiket">Bu ay çalışılan / planlanan</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="su-istatistik halkali yesil">
+            <div class="su-halka yesil" style="--deger:@(Model.BuAy.PlanlananDakika > 0 ? Math.Min(100, Model.BuAy.GerceklesenDakika * 100 / Model.BuAy.PlanlananDakika) : 0)"><span>@Ikon.Ciz("saat")</span></div>
+            <div><div class="su-istatistik-deger">@Bicim.SaatMetni(Model.BuAy.GerceklesenDakika) <small class="fs-6 text-soluk">/ @Bicim.SaatMetni(Model.BuAy.PlanlananDakika) sa</small></div><div class="su-istatistik-etiket">Gerçekleşen / planlanan saat</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="su-istatistik halkali altin">
+            <div class="su-halka altin" style="--deger:@(izinYuzde)"><span>@Bicim.Gun(Model.Izin.Kalan)</span></div>
+            <div><div class="su-istatistik-deger">@Bicim.Gun(Model.Izin.Kalan) <small class="fs-6 text-soluk">/ @Bicim.Gun(Model.Izin.Hak) gün</small></div><div class="su-istatistik-etiket">Kalan izin hakkı</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="su-istatistik halkali @(Model.Devamsizlik >= sinir ? "kirmizi" : Model.Devamsizlik > 0 ? "sari" : "yesil")">
+            <div class="su-halka @(Model.Devamsizlik >= sinir ? "kirmizi" : Model.Devamsizlik > 0 ? "sari" : "yesil")" style="--deger:@(sinir > 0 ? Math.Min(100, Model.Devamsizlik * 100 / sinir) : 0)"><span>@Model.Devamsizlik</span></div>
+            <div><div class="su-istatistik-deger">@Model.Devamsizlik <small class="fs-6 text-soluk">/ @sinir gün</small></div><div class="su-istatistik-etiket">Devamsızlık (sınır)</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-xl-8">
+        <div class="su-kart">
+            <div class="su-kart-baslik">
+                <h2>@Ikon.Ciz("takvim") Bu Hafta</h2>
+                <a asp-action="Plan" class="btn btn-sm btn-outline-primary">Takvimi aç</a>
+            </div>
+            <div class="su-kart-govde">
+                <div class="su-hafta-serit">
+                    @foreach (var g in Model.BuHafta)
+                    {
+                        var kod = g.Durum?.Kod;
+                        string sinif = g.Tatil != null ? "tatil" : kod == null ? "bos" : kod == "1" || kod == "E" ? "calisti" : kod == "İ" ? "izinli" : kod == "G" ? "gelmedi" : "planli";
+                        <div class="su-hafta-gun @sinif @(g.Tarih == bugun ? "bugun" : "")">
+                            <div class="su-hafta-ad">@Etiketler.GunAd(g.Tarih)</div>
+                            <div class="su-hafta-no">@g.Tarih.Day</div>
+                            <div class="su-hafta-durum">
+                                @if (g.Tatil != null) { <span>Tatil</span> }
+                                else if (g.Durum == null) { <span>—</span> }
+                                else
+                                {
+                                    <span>@(kod == "1" || kod == "E" ? "Çalıştı" : kod == "İ" ? "İzinli" : kod == "G" ? "Gelmedi" : "Planlı")</span>
+                                    <small>@(g.Durum.Dilim?.Kisa())</small>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-sm-6">
+                        <div class="d-flex justify-content-between small mb-1"><span>Aylık gerçekleşme</span><b>%@gerceklesmeYuzde</b></div>
+                        <div class="su-ilerleme"><span style="width:@(gerceklesmeYuzde)%"></span></div>
+                    </div>
+                    <div class="col-sm-6 d-flex flex-wrap gap-2 align-items-center justify-content-sm-end small">
+                        <span class="su-durum @(Model.BuAy.PlanDurumu == PlanDurumu.Onaylandi ? "yesil" : Model.BuAy.PlanDurumu == null ? "kirmizi" : "sari")">@Etiketler.AyAd(bugun.Month): @(Model.BuAy.PlanDurumu?.Ad() ?? "Plan yok")</span>
+                        <span class="su-durum @(Model.SonrakiAyPlan == null ? "gri" : Model.SonrakiAyPlan == PlanDurumu.Onaylandi ? "yesil" : "mavi")">@Etiketler.AyAd(Model.SonrakiAy): @(Model.SonrakiAyPlan?.Ad() ?? "Henüz yok")</span>
+                    </div>
+                </div>
+                @if (sonrakiPlanGerekli && Model.Katilim.Durum == KatilimDurumu.Aktif)
+                {
+                    <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3 mb-0 py-2">
+                        <span>@Ikon.Ciz("bilgi") @Bicim.AyYil(Model.SonrakiYil, Model.SonrakiAy) çalışma planınızı hazırlamayı unutmayın.</span>
+                        <a asp-action="Plan" asp-route-yil="@Model.SonrakiYil" asp-route-ay="@Model.SonrakiAy" class="btn btn-sm btn-primary">Planı hazırla</a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("gorev") Açık Görevlerim</h2><a asp-action="Gorevler" class="small">Tümü</a></div>
+            <div class="su-kart-govde">
+                @if (Model.AcikGorevler.Count == 0)
+                {
+                    <div class="su-bos py-3">@Ikon.Ciz("onay")<div>Açık göreviniz yok.</div></div>
+                }
+                <div class="d-grid gap-2">
+                    @foreach (var g in Model.AcikGorevler)
+                    {
+                        bool gecikti = g.HedefTarih < bugun;
+                        <div class="su-liste-oge">
+                            <span class="su-liste-ikon @(gecikti ? "kirmizi" : "")">@Ikon.Ciz("gorev")</span>
+                            <div class="flex-fill min-w-0"><div class="fw-650 text-truncate">@g.Baslik</div><div class="small text-soluk">@g.Danisman.GorunenAd</div></div>
+                            <span class="small text-nowrap @(gecikti ? "text-danger fw-bold" : "text-soluk")">@(g.HedefTarih.HasValue ? (gecikti ? "Süresi geçti" : "Hedef " + g.HedefTarih.Value.ToString("dd.MM")) : "")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("semsiye") İzin Hakkım</h2><a asp-action="Izinler" class="btn btn-sm btn-outline-primary">Talep oluştur</a></div>
+            <div class="su-kart-govde">
+                <div class="d-flex justify-content-between small mb-1"><span>Kullanılan @Bicim.Gun(Model.Izin.Kullanilan) gün</span><span>Toplam @Bicim.Gun(Model.Izin.Hak) gün</span></div>
+                <div class="su-ilerleme @(Model.Izin.YuzdeKullanim >= 80 ? "tehlike" : Model.Izin.YuzdeKullanim >= 60 ? "uyari" : "")"><span style="width:@(Model.Izin.YuzdeKullanim)%"></span></div>
+                <div class="d-flex flex-wrap gap-2 mt-3 small">
+                    <span class="su-durum mavi">Kalan @Bicim.Gun(Model.Izin.Kalan)</span>
+                    @if (Model.Izin.Bekleyen > 0) { <span class="su-durum sari">Bekleyen @Bicim.Gun(Model.Izin.Bekleyen)</span> }
+                    @if (Model.Izin.SaglikRaporuGun > 0) { <span class="su-durum gri">Sağlık raporu @Bicim.Gun(Model.Izin.SaglikRaporuGun)</span> }
+                </div>
+            </div>
+        </div>
+
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("zil") Son Bildirimler</h2><a asp-controller="Bildirim" asp-action="Index" class="small">Tümü @(Model.OkunmamisBildirim > 0 ? "(" + Model.OkunmamisBildirim + ")" : "")</a></div>
+            <div class="su-kart-govde">
+                @if (Model.SonBildirimler.Count == 0)
+                {
+                    <div class="small text-soluk">Bildiriminiz yok.</div>
+                }
+                <div class="d-grid gap-2">
+                    @foreach (var b in Model.SonBildirimler)
+                    {
+                        <a asp-controller="Bildirim" asp-action="Ac" asp-route-id="@b.Id" class="su-liste-oge @(b.Okundu ? "" : "yeni")">
+                            <span class="su-liste-ikon">@Ikon.Ciz("zil")</span>
+                            <div class="flex-fill min-w-0"><div class="fw-650 text-truncate">@b.Baslik</div><div class="small text-soluk text-truncate">@b.Mesaj</div></div>
+                            <small class="text-soluk text-nowrap">@b.Zaman.ToString("dd.MM")</small>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("kullanici") Programım</h2><a asp-action="Profil" class="small">Profil</a></div>
+            <div class="su-kart-govde">
+                <dl class="su-dl small">
+                    <dt>Öğrenci no</dt><dd>@o.OgrenciNo</dd>
+                    <dt>Program tarihleri</dt><dd>@Bicim.Tarih(Model.Katilim.BaslangicTarihi) – @Bicim.Tarih(Model.Katilim.BitisTarihi)</dd>
+                    <dt>Birim</dt><dd>@(Model.Birim ?? "—")</dd>
+                    <dt>Danışman</dt><dd>@(Model.Danisman ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,87 @@
+@model List<Katilim>
+@{
+    ViewData["Title"] = "Danışman Paneli";
+    var ozetler = ViewBag.Ozetler as Dictionary<int, AylikOzet> ?? new Dictionary<int, AylikOzet>();
+    var bakiyeler = ViewBag.Bakiyeler as Dictionary<int, IzinBakiye> ?? new Dictionary<int, IzinBakiye>();
+    var devamsizlik = ViewBag.Devamsizlik as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var gorevler = ViewBag.AcikGorevler as List<Gorev> ?? new List<Gorev>();
+    var bugun = Saat.Bugun;
+    int bugunPlanli = ozetler.Values.Count(o => o.Gunler.ContainsKey(bugun.Day));
+}
+<div class="su-bant">
+    <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center">
+        <div><h2>Danışmanlığını yaptığım öğrenciler</h2><p>@Model.Count aktif öğrenci • bugün @bugunPlanli öğrencinin çalışma günü</p></div>
+        <a asp-action="Gorevler" class="btn btn-altin">@Ikon.Ciz("arti") Görev Ver</a>
+    </div>
+</div>
+<div class="su-hizli mb-4">
+    <a asp-controller="Kayit" asp-action="Liste" class="su-hizli-oge">
+        <span class="su-hizli-ikon mavi">@Ikon.Ciz("kullanicilar")</span>
+        <span><b>Öğrencilerim</b><small>@Model.Count aktif öğrenci</small></span>
+    </a>
+    <a asp-action="Gorevler" class="su-hizli-oge">
+        <span class="su-hizli-ikon yesil">@Ikon.Ciz("arti")</span>
+        <span><b>Görev Ver</b><small>Yeni görev ata</small></span>
+    </a>
+    <a asp-action="Gorevler" class="su-hizli-oge">
+        <span class="su-hizli-ikon altin">@Ikon.Ciz("gorev")</span>
+        <span><b>Görevler</b><small>@gorevler.Count açık görev</small></span>
+    </a>
+    <a asp-controller="Rapor" asp-action="Index" class="su-hizli-oge">
+        <span class="su-hizli-ikon mor">@Ikon.Ciz("rapor")</span>
+        <span><b>Raporlar</b><small>Öğrencilerimin raporları</small></span>
+    </a>
+</div>
+<div class="row g-3">
+    <div class="col-xl-8">
+        @if (Model.Count == 0)
+        {
+            <div class="su-kart"><div class="su-bos">@Ikon.Ciz("kullanicilar")<div>Size atanmış aktif öğrenci yok.</div></div></div>
+        }
+        <div class="row g-3">
+            @foreach (var k in Model)
+            {
+                var oz = ozetler.TryGetValue(k.Id, out var o1) ? o1 : new AylikOzet();
+                var b = bakiyeler.TryGetValue(k.Id, out var b1) ? b1 : new IzinBakiye();
+                int g = devamsizlik.TryGetValue(k.Id, out var g1) ? g1 : 0;
+                oz.Gunler.TryGetValue(bugun.Day, out var bugunDurum);
+                <div class="col-md-6">
+                    <div class="su-kart h-100 mb-0">
+                        <div class="su-kart-govde">
+                            <div class="d-flex justify-content-between gap-2 mb-2">
+                                <div class="min-w-0">
+                                    <a asp-controller="Kayit" asp-action="Detay" asp-route-id="@k.Id" class="fw-650 d-block text-truncate">@k.Ogrenci.AdSoyad</a>
+                                    <div class="small text-soluk">@k.Ogrenci.OgrenciNo</div>
+                                </div>
+                                @if (bugunDurum != null)
+                                {
+                                    <span class="pk pk-@(bugunDurum.Kod)" title="Bugün">@bugunDurum.Kod</span>
+                                }
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 small">
+                                <span class="su-durum mavi">@oz.GerceklesenGun/@oz.PlanlananGun gün</span>
+                                <span class="su-durum @(b.Kalan <= 2 ? "kirmizi" : "gri")">İzin @Bicim.Gun(b.Kalan)</span>
+                                <span class="su-durum @(g > 0 ? "sari" : "yesil")">Devamsızlık @g</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("gorev") Açık Görevler</h2><a asp-action="Gorevler" class="small">Tümü</a></div>
+            <div class="su-kart-govde">
+                @if (gorevler.Count == 0) { <div class="small text-soluk">Açık görev yok.</div> }
+                @foreach (var gv in gorevler)
+                {
+                    <div class="py-2 border-bottom">
+                        <div class="fw-650">@gv.Baslik</div>
+                        <div class="small d-flex justify-content-between"><span>@gv.Katilim.Ogrenci.AdSoyad</span><span class="@(gv.HedefTarih < bugun ? "text-danger fw-bold" : "text-soluk")">@Bicim.Tarih(gv.HedefTarih)</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

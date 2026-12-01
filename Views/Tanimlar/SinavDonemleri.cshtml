@@ -1,0 +1,45 @@
+@model List<SinavDonemi>
+@{
+    ViewData["Title"] = "Sınav Dönemleri";
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("kitap") Vize / Final Dönemleri</h1><p>Bu tarihlerdeki haftalarda öğrenci günleri isteğe bağlı boş bırakabilir; haftalık en az gün kuralı uygulanmaz.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>Yeni Sınav Dönemi</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="SinavKaydet" method="post">
+                    <div class="mb-3"><label class="form-label" for="ad">Ad</label><input class="form-control" id="ad" name="ad" required maxlength="100" placeholder="Bahar Yarıyılı Final Sınavları" /></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label" for="baslangic">Başlangıç</label><input type="date" class="form-control" id="baslangic" name="baslangic" required /></div>
+                        <div class="col-6"><label class="form-label" for="bitis">Bitiş</label><input type="date" class="form-control" id="bitis" name="bitis" required /></div>
+                    </div>
+                    <button class="btn btn-primary">@Ikon.Ciz("arti") Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="su-kart">
+            <div class="su-kart-govde p-0">
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th>Sınav dönemi</th><th>Tarihler</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model)
+                            {
+                                <tr>
+                                    <td class="fw-650">@s.Ad</td>
+                                    <td class="small">@Bicim.Tarih(s.BaslangicTarihi) – @Bicim.Tarih(s.BitisTarihi)</td>
+                                    <td class="text-end">
+                                        <form asp-action="SinavSil" asp-route-id="@s.Id" method="post" data-onay="Silinsin mi?"><button class="btn btn-sm btn-outline-danger">@Ikon.Ciz("kapat")</button></form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

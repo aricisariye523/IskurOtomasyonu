@@ -1,0 +1,24 @@
+@model SayfalamaModel
+@{
+    string Baglanti(int s)
+    {
+        var q = Context.Request.Query.Where(x => !string.Equals(x.Key, "sayfa", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(x => x.Value.Select(v => Uri.EscapeDataString(x.Key) + "=" + Uri.EscapeDataString(v ?? "")))
+            .Append("sayfa=" + s);
+        return Context.Request.Path + "?" + string.Join("&", q);
+    }
+    int bas = Math.Max(1, Model.Sayfa - 2), son = Math.Min(Model.SayfaSayisi, Model.Sayfa + 2);
+}
+@if (Model.SayfaSayisi > 1)
+{
+    <nav aria-label="Sayfalar" class="d-flex justify-content-center">
+        <ul class="pagination flex-wrap">
+            <li class="page-item @(Model.Sayfa <= 1 ? "disabled" : "")"><a class="page-link" href="@Baglanti(Model.Sayfa - 1)">‹ Önceki</a></li>
+            @for (int i = bas; i <= son; i++)
+            {
+                <li class="page-item @(i == Model.Sayfa ? "active" : "")"><a class="page-link" href="@Baglanti(i)">@i</a></li>
+            }
+            <li class="page-item @(Model.Sayfa >= Model.SayfaSayisi ? "disabled" : "")"><a class="page-link" href="@Baglanti(Model.Sayfa + 1)">Sonraki ›</a></li>
+        </ul>
+    </nav>
+}

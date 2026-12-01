@@ -1,0 +1,27 @@
+@model IslemSonucu
+@{
+    ViewData["Title"] = Model.Basarili ? "Devam kaydedildi" : "Devam kaydedilemedi";
+}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="su-kart text-center">
+            <div class="su-kart-govde p-4">
+                @if (Model.Basarili)
+                {
+                    <div class="mx-auto mb-3 rounded-circle d-grid" style="width:84px;height:84px;place-items:center;background:var(--su-yesil-acik);color:var(--su-yesil)">@Ikon.Ciz("onay", "ik-xl")</div>
+                    <h1 class="h4">Devam kaydınız alındı</h1>
+                }
+                else
+                {
+                    <div class="mx-auto mb-3 rounded-circle d-grid" style="width:84px;height:84px;place-items:center;background:var(--su-kirmizi-acik);color:var(--su-kirmizi)">@Ikon.Ciz("kapat", "ik-xl")</div>
+                    <h1 class="h4">Devam kaydı oluşturulamadı</h1>
+                }
+                <p class="mt-2">@Model.Mesaj</p>
+                <div class="d-grid gap-2 mt-3">
+                    <a asp-controller="Ogrenci" asp-action="Devam" class="btn btn-primary">@Ikon.Ciz("liste") Devam kayıtlarım</a>
+                    <a asp-controller="Ogrenci" asp-action="Index" class="btn btn-outline-primary">@Ikon.Ciz("ev") Ana panel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

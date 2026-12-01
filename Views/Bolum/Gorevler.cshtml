@@ -1,0 +1,67 @@
+@model List<Gorev>
+@{
+    ViewData["Title"] = "Görev ve Değerlendirmeler";
+    GorevDurumu? durum = ViewBag.Durum;
+    int? danismanId = ViewBag.DanismanId;
+    var danismanlar = ViewBag.Danismanlar as List<Kullanici> ?? new List<Kullanici>();
+    var notlar = ViewBag.Notlar as List<DanismanNotu> ?? new List<DanismanNotu>();
+    var bugun = Saat.Bugun;
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("gorev") Görev ve Değerlendirmeler</h1><p>Bölümünüzdeki öğrencilere danışmanların verdiği görevler ve değerlendirme notları.</p></div></div>
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" for="durum">Durum</label>
+            <select class="form-select" id="durum" name="durum" data-otomatik-gonder><option value="">Tümü</option>@foreach (GorevDurumu d in Enum.GetValues(typeof(GorevDurumu))){<option value="@d" selected="@(durum == d)">@d.Ad()</option>}</select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="danismanId">Danışman</label>
+            <select class="form-select" id="danismanId" name="danismanId" data-otomatik-gonder><option value="">Tümü</option>@foreach (var d in danismanlar){<option value="@d.Id" selected="@(danismanId == d.Id)">@d.GorunenAd</option>}</select>
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">@Ikon.Ciz("filtre") Filtrele</button></div>
+    </div>
+</form>
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="su-kart">
+            <div class="su-kart-govde p-0">
+                @if (Model.Count == 0) { <div class="su-bos">@Ikon.Ciz("gorev")<div>Görev yok.</div></div> }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th>Görev</th><th>Öğrenci</th><th>Danışman</th><th>Hedef</th><th>Durum</th></tr></thead>
+                            <tbody>
+                                @foreach (var g in Model)
+                                {
+                                    bool gecikti = g.Durum == GorevDurumu.Atandi && g.HedefTarih < bugun;
+                                    <tr class="@(gecikti ? "uyari" : "")">
+                                        <td><b>@g.Baslik</b><div class="small text-soluk">Atanma: @Bicim.Tarih(g.AtanmaTarihi)</div></td>
+                                        <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@g.KatilimId" asp-route-sekme="gorev">@g.Katilim.Ogrenci.AdSoyad</a></td>
+                                        <td class="small">@g.Danisman.GorunenAd</td>
+                                        <td class="small text-nowrap @(gecikti ? "text-danger fw-bold" : "")">@Bicim.Tarih(g.HedefTarih)</td>
+                                        <td><span class="badge text-bg-@(g.Durum.Rozet())">@g.Durum.Ad()</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("mesaj") Son Değerlendirme Notları</h2></div>
+            <div class="su-kart-govde">
+                @if (notlar.Count == 0) { <div class="small text-soluk">Not yok.</div> }
+                <ul class="su-cizelge">
+                    @foreach (var n in notlar)
+                    {
+                        <li><b>@n.Katilim.Ogrenci.AdSoyad</b><div class="small">@n.Not</div><small>@n.Yazan.GorunenAd • @Bicim.TarihSaat(n.Zaman)</small></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

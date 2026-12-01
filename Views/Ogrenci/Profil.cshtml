@@ -1,0 +1,116 @@
+@model ProfilModel
+@{
+    ViewData["Title"] = "Profilim";
+    var katilimlar = ViewBag.Katilimlar as List<Katilim> ?? new List<Katilim>();
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("kullanici") Profilim</h1><p>Kişisel bilgileriniz yalnızca yetkili birimlerce görüntülenir; başka öğrenciler erişemez.</p></div>
+</div>
+@if (string.IsNullOrEmpty(Model.Iban))
+{
+    <div class="alert alert-warning">@Ikon.Ciz("uyari") Programa başlayabilmek için profil bilgilerinizi tamamlayın. Ödemeler bu IBAN'a yapılacağından dikkatli giriniz.</div>
+}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("duzenle") Kişisel ve İletişim Bilgileri</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="Profil" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label">Ad Soyad</label>
+                            <input class="form-control" value="@Model.AdSoyad" disabled />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label">Öğrenci No</label>
+                            <input class="form-control" value="@Model.OgrenciNo" disabled />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label">Bölüm</label>
+                            <input class="form-control" value="@Model.Bolum" disabled />
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="TcKimlikNo" class="form-label"></label>
+                            @if (Model.TcKilitli)
+                            {
+                                <input class="form-control" value="@Maske.Tc(Model.TcKimlikNo)" disabled />
+                                <div class="form-text">Değişiklik için Fakülte Sekreterliğine başvurun.</div>
+                            }
+                            else
+                            {
+                                <input asp-for="TcKimlikNo" class="form-control" inputmode="numeric" maxlength="11" autocomplete="off" />
+                                <span asp-validation-for="TcKimlikNo" class="text-danger small"></span>
+                            }
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Iban" class="form-label"></label>
+                            <input asp-for="Iban" class="form-control kopyala-kod" placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="34" autocomplete="off" />
+                            <span asp-validation-for="Iban" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Eposta" class="form-label"></label>
+                            <input asp-for="Eposta" class="form-control" type="email" autocomplete="email" />
+                            <span asp-validation-for="Eposta" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Telefon" class="form-label"></label>
+                            <input asp-for="Telefon" class="form-control" type="tel" placeholder="05xx xxx xx xx" autocomplete="tel" />
+                            <span asp-validation-for="Telefon" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-4">@Ikon.Ciz("onay") Bilgilerimi Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("birim") Atama Bilgileri</h2></div>
+            <div class="su-kart-govde">
+                <dl class="su-dl">
+                    <dt>Çalıştığım birim</dt><dd>@(ViewBag.Birim as string ?? "Dekanlık ataması yapıldıktan sonra görünür")</dd>
+                    <dt>Danışmanım</dt><dd>@(ViewBag.Danisman as string ?? "Bölüm ataması yapıldıktan sonra görünür")</dd>
+                </dl>
+            </div>
+        </div>
+        @if (ViewBag.AyOzet is AylikOzet ayOzet)
+        {
+            <div class="su-kart">
+                <div class="su-kart-baslik"><h2>@Ikon.Ciz("qr") Bu Ayki Devam Kayıtlarım</h2><a asp-action="Devam" class="small">Ayrıntılar</a></div>
+                <div class="su-kart-govde">
+                    <div class="d-flex flex-wrap gap-2 small mb-2">
+                        <span class="su-durum mavi">Planlanan @ayOzet.PlanlananGun gün</span>
+                        <span class="su-durum yesil">Çalıştı @ayOzet.GerceklesenGun gün • @Bicim.SaatMetni(ayOzet.GerceklesenDakika) sa</span>
+                        <span class="su-durum gri">İzinli @ayOzet.IzinliGun</span>
+                        <span class="su-durum @(ayOzet.GelmediGun > 0 ? "kirmizi" : "gri")">Gelmedi @ayOzet.GelmediGun</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var g in ayOzet.Gunler.Values.OrderBy(x => x.Tarih))
+                        {
+                            <span class="pk pk-@(g.Kod)" title="@g.Tarih.ToString("dd.MM.yyyy")">@g.Tarih.Day</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("gecmis") Program Katılımlarım</h2></div>
+            <div class="su-kart-govde">
+                <ul class="su-cizelge">
+                    @foreach (var k in katilimlar)
+                    {
+                        <li class="@(k.Durum == KatilimDurumu.Aktif ? "altin" : "")">
+                            <b>@k.Donem.Ad</b> <span class="su-durum @(k.Durum == KatilimDurumu.Aktif ? "yesil" : "gri") ms-1">@k.Durum.Ad()</span><br />
+                            <small>Kayıt yılı @k.KayitYili • @Bicim.Tarih(k.BaslangicTarihi) – @Bicim.Tarih(k.BitisTarihi)</small>
+                            @if (!string.IsNullOrEmpty(k.DurumGerekcesi))
+                            {
+                                <br /><small>@k.DurumGerekcesi</small>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,130 @@
+@model List<KayitSatiri>
+@{
+    ViewData["Title"] = "Birim Atama";
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    var birSayi = ViewBag.BirimSayilari as Dictionary<int, int> ?? new Dictionary<int, int>();
+    int birimsiz = ViewBag.Birimsiz;
+    int danismansiz = ViewBag.Danismansiz;
+    int? bolumId = ViewBag.BolumId;
+    string? goster = ViewBag.Goster;
+    string? arama = ViewBag.Arama;
+    var bugun = Saat.Bugun;
+}
+<div class="su-baslik">
+    <div>
+        <h1>@Ikon.Ciz("birim") Birim Atama</h1>
+        <p>Öğrencileri seçip çalışacakları birimi atayın. Değişiklikte önceki atama tarihiyle kapanır, geçmiş korunur ve öğrenciye bildirim gider. Danışman atamasını bölüm başkanları yapar; danışman sütunu bilgi amaçlıdır.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><a asp-action="Atamalar" asp-route-goster="birimsiz" class="su-istatistik altin"><div class="su-istatistik-ikon">@Ikon.Ciz("birim")</div><div><div class="su-istatistik-deger">@birimsiz</div><div class="su-istatistik-etiket">Birimi atanmamış</div></div></a></div>
+    <div class="col-6 col-xl-3"><a asp-action="Atamalar" asp-route-goster="danismansiz" class="su-istatistik altin"><div class="su-istatistik-ikon">@Ikon.Ciz("kullanici")</div><div><div class="su-istatistik-deger">@danismansiz</div><div class="su-istatistik-etiket">Danışmanı atanmamış</div></div></a></div>
+</div>
+
+<form method="get" asp-action="Atamalar" class="su-kart mb-3">
+    <div class="su-kart-govde">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4 col-xl-3">
+                <label class="form-label" for="bolumId">Bölüm</label>
+                <select class="form-select" id="bolumId" name="bolumId">
+                    <option value="">Tüm bölümler</option>
+                    @foreach (var b in bolumler) { <option value="@b.Id" selected="@(bolumId == b.Id)">@b.Ad</option> }
+                </select>
+            </div>
+            <div class="col-md-4 col-xl-3">
+                <label class="form-label" for="goster">Göster</label>
+                <select class="form-select" id="goster" name="goster">
+                    <option value="">Tüm aktif öğrenciler</option>
+                                        <option value="birimsiz" selected="@(goster == "birimsiz")">Birimi olmayanlar</option>
+                    <option value="danismansiz" selected="@(goster == "danismansiz")">Danışmanı olmayanlar</option>
+                </select>
+            </div>
+            <div class="col-md-4 col-xl-3">
+                <label class="form-label" for="arama">Öğrenci</label>
+                <input class="form-control" id="arama" name="arama" value="@arama" placeholder="Ad, soyad veya numara" />
+            </div>
+            <div class="col-xl-3 d-flex gap-2">
+                <button class="btn btn-primary">@Ikon.Ciz("ara") Filtrele</button>
+                <a asp-action="Atamalar" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<form asp-controller="Kayit" asp-action="TopluBirimAta" method="post" id="atamaFormu">
+    <div class="row g-3">
+        <div class="col-lg-8 col-xl-6">
+            <div class="su-kart h-100">
+                <div class="su-kart-baslik"><h2>@Ikon.Ciz("birim") Birim ata</h2></div>
+                <div class="su-kart-govde">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-7">
+                            <label class="form-label" for="birimId">Çalışma birimi</label>
+                            <select class="form-select" id="birimId" name="birimId">
+                                <option value="0">Birim seçin…</option>
+                                @foreach (var b in birimler) { <option value="@b.Id">@b.Ad (@(birSayi.TryGetValue(b.Id, out var bs) ? bs : 0))</option> }
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label" for="baslangic">Başlangıç</label>
+                            <input type="date" class="form-control" id="baslangic" name="baslangic" value="@bugun.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3 w-100" data-secim-gerekli>@Ikon.Ciz("onay") Seçilenlere birim ata</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="su-kart mt-3">
+        <div class="su-kart-baslik">
+            <h2>@Model.Count öğrenci</h2>
+            <span class="small text-soluk"><b id="seciliSayi">0</b> öğrenci seçili</span>
+        </div>
+        <div class="su-kart-govde p-0">
+            @if (Model.Count == 0)
+            {
+                <div class="p-4 text-center text-soluk">Bu filtreye uyan aktif öğrenci yok.</div>
+            }
+            else
+            {
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" data-tumunu-sec="secilenler" aria-label="Tümünü seç" /></th><th>Öğrenci</th><th>Bölüm</th><th>Birim</th><th>Danışman</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model)
+                            {
+                                <tr class="@(s.Birim == null ? "uyari" : "")">
+                                    <td><input type="checkbox" class="form-check-input" name="secilenler" value="@s.KatilimId" aria-label="@s.AdSoyad seç" /></td>
+                                    <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@s.KatilimId" asp-route-sekme="atama" class="fw-650">@s.AdSoyad</a><div class="small text-soluk">@s.OgrenciNo</div></td>
+                                    <td class="small">@s.Bolum</td>
+                                    <td class="small">@if (s.Birim == null) { <span class="su-durum sari">Atanmadı</span> } else { @s.Birim }</td>
+                                    <td class="small">@if (s.Danisman == null) { <span class="su-durum sari">Atanmadı</span> } else { @s.Danisman }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var form = document.getElementById('atamaFormu');
+    var sayac = document.getElementById('seciliSayi');
+    function guncelle() { sayac.textContent = form.querySelectorAll('input[name="secilenler"]:checked').length; }
+    form.addEventListener('change', guncelle);
+    form.querySelectorAll('[data-secim-gerekli]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            if (!form.querySelector('input[name="secilenler"]:checked')) { e.preventDefault(); alert('Önce listeden en az bir öğrenci seçin.'); }
+        });
+    });
+    guncelle();
+})();
+</script>
+}

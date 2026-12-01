@@ -1,0 +1,89 @@
+@model List<GunlukDevamSatiri>
+@{
+    ViewData["Title"] = "Günlük Devam";
+    DateTime tarih = ViewBag.Tarih;
+    int? birimId = ViewBag.BirimId;
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    bool bugunMu = tarih == Saat.Bugun;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("gorev") Günlük Devam</h1><p>Seçilen gün planlı çalışan öğrenciler. Karekod okutmayan veya fakülte dışı birimde imza föyüyle çalışan öğrenciler için devam işleyebilirsiniz.</p></div>
+    <div class="su-baslik-eylem">
+        <a asp-action="Gunluk" asp-route-tarih="@tarih.ToString("yyyy-MM-dd")" asp-route-birimId="@birimId" asp-route-yazdir="true" target="_blank" class="btn btn-outline-primary">@Ikon.Ciz("yazdir") İmza Föyü</a>
+    </div>
+</div>
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-3"><label class="form-label" for="tarih">Tarih</label><input type="date" class="form-control" id="tarih" name="tarih" value="@tarih.ToString("yyyy-MM-dd")" max="@Saat.Bugun.AddDays(30).ToString("yyyy-MM-dd")" /></div>
+        <div class="col-6 col-md-5">
+            <label class="form-label" for="birimId">Birim</label>
+            <select class="form-select" id="birimId" name="birimId"><option value="">Tüm birimler</option>@foreach (var b in birimler){<option value="@b.Id" selected="@(birimId == b.Id)">@b.Ad</option>}</select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button class="btn btn-primary flex-fill">@Ikon.Ciz("filtre") Göster</button>
+            <a asp-action="Gunluk" class="btn btn-outline-secondary">Bugün</a>
+        </div>
+    </div>
+</form>
+
+<form asp-action="Isle" method="post">
+    <input type="hidden" name="tarih" value="@tarih.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="birimId" value="@birimId" />
+    <div class="su-kart">
+        <div class="su-kart-baslik">
+            <h2>@tarih.ToString("dd MMMM yyyy, dddd") • @Model.Count planlı öğrenci</h2>
+            <span class="small">Geldi: <b>@Model.Count(x => x.Devam?.Durum == DevamDurumu.Geldi)</b> • İzinli: <b>@Model.Count(x => x.Izinli)</b> • Kayıtsız: <b>@Model.Count(x => x.Devam == null && !x.Izinli)</b></span>
+        </div>
+        <div class="su-kart-govde p-0">
+            @if (Model.Count == 0)
+            {
+                <div class="su-bos">@Ikon.Ciz("takvim")<div>Bu tarihte planlı öğrenci yok.</div></div>
+            }
+            else
+            {
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" data-tumunu-sec="katilimIdleri" aria-label="Tümünü seç" /></th><th>Öğrenci</th><th>Birim</th><th>Dilim</th><th>Durum</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model)
+                            {
+                                <tr class="@(s.Izinli ? "" : s.Devam == null ? (tarih < Saat.Bugun ? "tehlike" : "") : s.Devam.Durum == DevamDurumu.Geldi ? "" : "uyari")">
+                                    <td><input type="checkbox" class="form-check-input" name="katilimIdleri" value="@s.KatilimId" aria-label="Seç" /></td>
+                                    <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@s.KatilimId" asp-route-sekme="devam" class="fw-650">@s.AdSoyad</a><div class="small text-soluk">@s.OgrenciNo • @s.Bolum</div></td>
+                                    <td class="small">@(s.Birim ?? "—")</td>
+                                    <td class="small">@s.Dilim.Ad()</td>
+                                    <td>
+                                        @if (s.Izinli) { <span class="pk pk-İ">İ</span> <span class="small">İzinli</span> }
+                                        else if (s.Devam != null)
+                                        {
+                                            <span class="pk pk-@(s.Devam.Durum == DevamDurumu.Geldi ? "1" : s.Devam.Durum == DevamDurumu.Izinli ? "İ" : "G")">@(s.Devam.Durum == DevamDurumu.Geldi ? "1" : s.Devam.Durum == DevamDurumu.Izinli ? "İ" : "G")</span>
+                                            <span class="small">@s.Devam.Kaynak.Ad() @(s.Devam.OkutmaZamani?.ToString("HH:mm"))</span>
+                                        }
+                                        else { <span class="small text-soluk">@(tarih < Saat.Bugun ? "Kayıt yok (gelmedi sayılır)" : "Henüz kayıt yok")</span> }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        @if (Model.Count > 0 && tarih <= Saat.Bugun)
+        {
+            <div class="su-kart-govde border-top">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label" for="durum">Seçilenleri işaretle</label>
+                        <select class="form-select" id="durum" name="durum"><option value="Geldi">Geldi</option><option value="Gelmedi">Gelmedi</option><option value="Izinli">Mazeretli (izinli)</option></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="kaynak">Kanıt</label>
+                        <select class="form-select" id="kaynak" name="kaynak"><option value="imza">İmza föyü</option><option value="manuel">Yetkili teyidi</option></select>
+                    </div>
+                    <div class="col-md-4"><label class="form-label" for="gerekce">Gerekçe</label><input class="form-control" id="gerekce" name="gerekce" required placeholder="ör. İmza föyüne göre işlendi" /></div>
+                    <div class="col-md-2"><button class="btn btn-primary w-100" data-coklu>@Ikon.Ciz("onay") İşle</button></div>
+                </div>
+            </div>
+        }
+    </div>
+</form>

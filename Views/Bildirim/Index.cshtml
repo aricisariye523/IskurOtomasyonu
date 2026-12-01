@@ -1,0 +1,34 @@
+@model List<Bildirim>
+@{
+    ViewData["Title"] = "Bildirimler";
+    int sayfa = ViewBag.Sayfa, sayfaSayisi = ViewBag.SayfaSayisi;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("zil") Bildirimler</h1><p>İzin, plan, görev ve devamsızlık işlemleriyle ilgili bildirimleriniz.</p></div>
+    @if (Model.Any(b => !b.Okundu))
+    {
+        <form asp-action="TumunuOku" method="post"><button class="btn btn-outline-primary">@Ikon.Ciz("onay") Tümünü okundu say</button></form>
+    }
+</div>
+<div class="su-kart">
+    <div class="su-kart-govde p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="su-bos">@Ikon.Ciz("zil")<div>Bildiriminiz yok.</div></div>
+        }
+        <div class="list-group list-group-flush">
+            @foreach (var b in Model)
+            {
+                <a asp-action="Ac" asp-route-id="@b.Id" class="list-group-item list-group-item-action d-flex gap-3 py-3 @(b.Okundu ? "" : "bg-light")">
+                    <span class="su-istatistik-ikon" style="width:40px;height:40px">@Ikon.Ciz("zil")</span>
+                    <span class="flex-fill min-w-0">
+                        <span class="d-flex justify-content-between gap-2"><b class="@(b.Okundu ? "fw-normal" : "")">@b.Baslik</b><small class="text-soluk text-nowrap">@Bicim.TarihSaat(b.Zaman)</small></span>
+                        <span class="d-block small text-soluk">@b.Mesaj</span>
+                    </span>
+                    @if (!b.Okundu) { <span class="badge rounded-pill text-bg-warning align-self-center">Yeni</span> }
+                </a>
+            }
+        </div>
+    </div>
+</div>
+<partial name="_Sayfalama" model="new SayfalamaModel { Sayfa = sayfa, SayfaSayisi = sayfaSayisi }" />

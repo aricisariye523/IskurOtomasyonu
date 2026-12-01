@@ -1,0 +1,174 @@
+@model IzinSayfasiModel
+@{
+    ViewData["Title"] = "İzinlerim";
+    var b = Model.Bakiye;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("semsiye") İzinlerim</h1><p>İzin yalnızca gönderilmiş çalışma planınızdaki günler için alınır. Talebin durumu Fakülte Sekreterliği kararından sonra burada görünür.</p></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="su-istatistik"><div class="su-istatistik-ikon">@Ikon.Ciz("semsiye")</div><div><div class="su-istatistik-deger">@Bicim.Gun(b.Hak)</div><div class="su-istatistik-etiket">Toplam izin hakkı</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-istatistik sari"><div class="su-istatistik-ikon">@Ikon.Ciz("saat")</div><div><div class="su-istatistik-deger">@Bicim.Gun(b.Kullanilan)</div><div class="su-istatistik-etiket">Kullanılan</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-istatistik altin"><div class="su-istatistik-ikon">@Ikon.Ciz("gonder")</div><div><div class="su-istatistik-deger">@Bicim.Gun(b.Bekleyen)</div><div class="su-istatistik-etiket">Onay bekleyen</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="su-istatistik @(b.Kalan <= 2 ? "kirmizi" : "yesil")"><div class="su-istatistik-ikon">@Ikon.Ciz("onay")</div><div><div class="su-istatistik-deger">@Bicim.Gun(b.Kalan)</div><div class="su-istatistik-etiket">Kalan hak</div></div></div></div>
+</div>
+@if (b.Kalan <= 0)
+{
+    <div class="alert alert-danger">@Ikon.Ciz("uyari") İzin hakkınız dolmuştur. Yeni kişisel izin talebi oluşturamazsınız; sağlık raporu gibi durumlar için Fakülte Sekreterliği ile görüşün.</div>
+}
+else if (b.Kalan <= 2)
+{
+    <div class="alert alert-warning">@Ikon.Ciz("uyari") İzin hakkınızın sonuna yaklaştınız.</div>
+}
+
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("arti") İzin Talep Formu</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="Izinler" method="post" enctype="multipart/form-data" id="izinFormu">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Öğrenci</label>
+                        <input class="form-control" value="@Model.Katilim.Ogrenci.AdSoyad • @Model.Katilim.Ogrenci.OgrenciNo" disabled />
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6 mb-3">
+                            <label asp-for="Form.Baslangic" class="form-label">Başlangıç</label>
+                            <input asp-for="Form.Baslangic" type="date" class="form-control" value="@(Model.Form.Baslangic?.ToString("yyyy-MM-dd"))" />
+                            <span asp-validation-for="Form.Baslangic" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="Form.Bitis" class="form-label">Bitiş</label>
+                            <input asp-for="Form.Bitis" type="date" class="form-control" value="@(Model.Form.Bitis?.ToString("yyyy-MM-dd"))" />
+                            <span asp-validation-for="Form.Bitis" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="alert alert-info small py-2" id="izinHesap" aria-live="polite">Tarih seçtiğinizde planlı gün sayısı ve işlem sonrası bakiyeniz burada gösterilir.</div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Tur" class="form-label">İzin türü</label>
+                        <select asp-for="Form.Tur" class="form-select">
+                            @foreach (IzinTuru t in Enum.GetValues(typeof(IzinTuru)))
+                            {
+                                <option value="@t">@t.Ad()</option>
+                            }
+                        </select>
+                        <div class="form-text">
+                            Mazeret ve Diğer izinler hakkınızdan düşer.
+                            Sağlık raporu @(Model.SaglikRaporuKotadanDuser ? "hakkınızdan düşer" : "hakkınızdan düşmez, ayrıca kaydedilir") (en fazla 15 gün geriye dönük).
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Gerekce" class="form-label">Gerekçe</label>
+                        <input asp-for="Form.Gerekce" class="form-control" maxlength="300" />
+                        <span asp-validation-for="Form.Gerekce" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Aciklama" class="form-label">Açıklama (isteğe bağlı)</label>
+                        <textarea asp-for="Form.Aciklama" class="form-control" rows="2" maxlength="1000"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Belge" class="form-label">Belge (rapor vb. — PDF/JPG/PNG, en fazla 5 MB)</label>
+                        <input asp-for="Form.Belge" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                    </div>
+                    <div class="mb-3 small text-soluk">Başvuru tarihi: @Bicim.TarihSaat(Saat.Simdi) (gönderimde otomatik kaydedilir)</div>
+                    <button class="btn btn-primary w-100" @(Model.Katilim.Durum != KatilimDurumu.Aktif ? "disabled" : "")>@Ikon.Ciz("gonder") Talebi Gönder</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("liste") Taleplerim</h2></div>
+            <div class="su-kart-govde p-0">
+                @if (Model.Talepler.Count == 0)
+                {
+                    <div class="su-bos">@Ikon.Ciz("semsiye")<div>Henüz izin talebiniz yok.</div></div>
+                }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th>Tarih</th><th>Tür</th><th>Gün / Saat</th><th>Durum</th><th>Karar</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var t in Model.Talepler)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@Bicim.Tarih(t.BaslangicTarihi)@(t.BitisTarihi != t.BaslangicTarihi ? " – " + Bicim.Tarih(t.BitisTarihi) : "")<div class="small text-soluk">Başvuru: @Bicim.TarihSaat(t.BasvuruTarihi)</div></td>
+                                        <td>@t.Tur.Ad()<div class="small text-soluk">@t.Gerekce</div></td>
+                                        <td class="text-nowrap">@Bicim.Gun(t.GunSayisi) gün<div class="small text-soluk">@Bicim.SaatMetni(t.SaatKarsiligiDakika) saat@(t.KotadanDuser ? "" : " • hakdan düşmez")</div></td>
+                                        <td><span class="badge text-bg-@(t.Durum.Rozet())">@t.Durum.Ad()</span></td>
+                                        <td class="small">@if (t.KararTarihi.HasValue){<span>@Bicim.TarihSaat(t.KararTarihi)</span><div class="text-soluk">@(t.KararVeren?.GorunenAd) @t.KararNotu</div>}</td>
+                                        <td class="text-end">
+                                            @if (!string.IsNullOrEmpty(t.BelgeDepoAdi))
+                                            {
+                                                <a asp-controller="Belge" asp-action="Izin" asp-route-id="@t.Id" class="btn btn-sm btn-outline-secondary" title="Belge">@Ikon.Ciz("dosya")</a>
+                                            }
+                                            @if (t.Durum == IzinDurumu.Bekliyor)
+                                            {
+                                                <form asp-action="IzinIptal" asp-route-id="@t.Id" method="post" class="d-inline" data-onay="Talep iptal edilsin mi?">
+                                                    <button class="btn btn-sm btn-outline-danger">İptal</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("gecmis") İzin Hareketleri</h2></div>
+            <div class="su-kart-govde">
+                @if (Model.Hareketler.Count == 0)
+                {
+                    <div class="text-soluk small">Hareket yok.</div>
+                }
+                <ul class="su-cizelge">
+                    @foreach (var h in Model.Hareketler)
+                    {
+                        <li class="@(h.Tur == IzinHareketTuru.KotaDegisikligi ? "altin" : "")">
+                            <b>@h.Tur.Ad()</b>
+                            @if (h.Tur == IzinHareketTuru.KotaDegisikligi)
+                            {
+                                <span> • @Bicim.Gun(h.EskiKota ?? 0) → @Bicim.Gun(h.YeniKota ?? 0) gün</span>
+                            }
+                            else
+                            {
+                                <span> • @(h.Tur == IzinHareketTuru.Iade ? "+" : "−")@Bicim.Gun(h.Gun) gün</span>
+                            }
+                            <br /><small>@Bicim.TarihSaat(h.Zaman) • @h.Aciklama</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var bas = document.getElementById('Form_Baslangic'), bit = document.getElementById('Form_Bitis'), kutu = document.getElementById('izinHesap');
+        function hesapla() {
+            if (!bas.value || !bit.value) return;
+            if (bit.value < bas.value) { kutu.className = 'alert alert-danger small py-2'; kutu.textContent = 'Bitiş tarihi başlangıçtan önce olamaz.'; return; }
+            fetch('@Url.Action("IzinHesapla")?bas=' + bas.value + '&bit=' + bit.value, { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.adet) { kutu.className = 'alert alert-warning small py-2'; kutu.textContent = 'Seçilen tarihlerde gönderilmiş planınızda çalışma günü yok.'; return; }
+                    kutu.className = 'alert alert-info small py-2';
+                    kutu.innerHTML = '<b>' + d.adet + ' planlı gün</b> • izin karşılığı <b>' + d.gun + ' gün</b> (' + d.saat + ' saat)<br>Kalan hak: ' + d.kalan + ' gün → işlem sonrası <b>' + d.sonra + ' gün</b>';
+                }).catch(function () { });
+        }
+        bas.addEventListener('change', function () { if (!bit.value || bit.value < bas.value) bit.value = bas.value; hesapla(); });
+        bit.addEventListener('change', hesapla);
+        hesapla();
+    })();
+</script>
+}

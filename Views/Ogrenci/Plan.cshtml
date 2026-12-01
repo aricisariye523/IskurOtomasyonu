@@ -1,0 +1,152 @@
+@model PlanSayfasiModel
+@{
+    ViewData["Title"] = "Çalışma Planım";
+    var onceki = new DateTime(Model.Yil, Model.Ay, 1).AddMonths(-1);
+    var sonraki = new DateTime(Model.Yil, Model.Ay, 1).AddMonths(1);
+    var plan = Model.Plan;
+    bool gonderilmis = plan?.Durum == PlanDurumu.Gonderildi;
+    int seciliToplam = Model.Takvim.Count(g => g.SeciliDilim.HasValue);
+}
+<div class="su-baslik">
+    <div>
+        <h1>@Ikon.Ciz("takvim") Aylık Çalışma Planı</h1>
+        <p>Haftada en az @Model.HaftalikEnAz, en fazla @Model.HaftalikEnFazla gün seçin. Önce dersinizin olmadığı günleri tercih edin.</p>
+    </div>
+    <div class="su-baslik-eylem">
+        <a asp-action="Plan" asp-route-yil="@onceki.Year" asp-route-ay="@onceki.Month" class="btn btn-outline-primary">@Ikon.Ciz("sol") @Etiketler.AyAd(onceki.Month)</a>
+        <span class="btn btn-primary disabled opacity-100">@Bicim.AyYil(Model.Yil, Model.Ay)</span>
+        <a asp-action="Plan" asp-route-yil="@sonraki.Year" asp-route-ay="@sonraki.Month" class="btn btn-outline-primary">@Etiketler.AyAd(sonraki.Month) @Ikon.Ciz("sag")</a>
+    </div>
+</div>
+
+@if (!Model.Katilim.Ogrenci.ProfilTamam)
+{
+    <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <span>@Ikon.Ciz("uyari") Planınızı hazırlayabilirsiniz; ancak ödeme işlemleri için T.C. kimlik no, IBAN ve iletişim bilgilerinizi de tamamlamanız gerekir.</span>
+        <a asp-action="Profil" class="btn btn-sm btn-primary">Profili tamamla</a>
+    </div>
+}
+@if (Model.Hatalar.Count > 0)
+{
+    <div class="alert alert-danger">
+        <b>Plan kaydedilemedi, lütfen düzeltin:</b>
+        <ul class="mb-0 mt-1">@foreach (var h in Model.Hatalar){<li>@h</li>}</ul>
+    </div>
+}
+@foreach (var u in Model.Uyarilar)
+{
+    <div class="alert alert-warning py-2">@u</div>
+}
+
+<div class="row g-3 mb-1">
+    <div class="col-md-8">
+        <div class="su-kart h-100 mb-0">
+            <div class="su-kart-govde d-flex flex-wrap gap-3 align-items-center">
+                <div>
+                    <div class="text-soluk small">Plan durumu</div>
+                    @if (plan == null)
+                    {
+                        <span class="su-durum gri">Henüz oluşturulmadı</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-@(plan.Durum.Rozet()) fs-6">@plan.Durum.Ad()</span>
+                    }
+                </div>
+                <div class="vr d-none d-sm-block"></div>
+                <div><div class="text-soluk small">Seçili gün</div><b class="fs-5" data-toplam-gun>@seciliToplam</b></div>
+                @if (Model.Ozet != null)
+                {
+                    <div class="vr d-none d-sm-block"></div>
+                    <div><div class="text-soluk small">Planlanan / gerçekleşen saat</div><b class="fs-5">@Bicim.SaatMetni(Model.Ozet.PlanlananDakika) / @Bicim.SaatMetni(Model.Ozet.GerceklesenDakika)</b></div>
+                }
+                @if (plan?.GonderimZamani != null)
+                {
+                    <div class="vr d-none d-sm-block"></div>
+                    <div><div class="text-soluk small">Son gönderim</div><b>@Bicim.TarihSaat(plan.GonderimZamani)</b></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="su-kart h-100 mb-0">
+            <div class="su-kart-govde small">
+                @if (!Model.Duzenlenebilir)
+                {
+                    <div class="d-flex gap-2">@Ikon.Ciz("kilit", "text-soluk mt-1") <span>@Model.KilitNedeni</span></div>
+                }
+                else
+                {
+                    <div class="d-flex gap-2">@Ikon.Ciz("bilgi", "text-primary mt-1") <span>Bugün ve geçmiş günler değiştirilemez. Vize/final haftalarında günleri boş bırakabilirsiniz. Yarım gün için “Öğleden önce/sonra” seçin.</span></div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(plan?.YoneticiNotu) && plan!.Durum == PlanDurumu.DuzeltmeIstendi)
+{
+    <div class="alert alert-warning mt-3">@Ikon.Ciz("mesaj") <b>Fakülte Sekreterliği notu:</b> @plan.YoneticiNotu</div>
+}
+
+<form asp-action="Plan" method="post" class="mt-3">
+    <input type="hidden" name="yil" value="@Model.Yil" />
+    <input type="hidden" name="ay" value="@Model.Ay" />
+    <div class="su-kart">
+        <div class="su-kart-govde">
+            <partial name="_Takvim" model="new TakvimGorunumModel { Gunler = Model.Takvim, Duzenlenebilir = Model.Duzenlenebilir, HaftalikEnAz = Model.HaftalikEnAz, HaftalikEnFazla = Model.HaftalikEnFazla, IzinBaglantisi = plan != null && plan.Durum != PlanDurumu.Taslak }" />
+        </div>
+    </div>
+
+    @if (Model.Duzenlenebilir)
+    {
+        <div class="su-kart">
+            <div class="su-kart-govde">
+                <label for="ogrenciNotu" class="form-label">Plan açıklaması (isteğe bağlı)</label>
+                <textarea class="form-control" id="ogrenciNotu" name="ogrenciNotu" rows="2" maxlength="1000" placeholder="Uygun boş gün bulamadıysanız durumunuzu burada açıklayabilirsiniz.">@Model.OgrenciNotu</textarea>
+                <div class="d-flex flex-wrap gap-2 mt-3 justify-content-end">
+                    @if (!gonderilmis)
+                    {
+                        <button type="submit" name="islem" value="kaydet" class="btn btn-outline-primary btn-mobil-tam">@Ikon.Ciz("duzenle") Taslak Olarak Kaydet</button>
+                    }
+                    <button type="submit" name="islem" value="gonder" class="btn btn-primary btn-mobil-tam" data-onay="Plan Fakülte Sekreterliğinin onayına gönderilecek. Emin misiniz?">
+                        @Ikon.Ciz("gonder") @(gonderilmis ? "Güncelle ve Yeniden Gönder" : "Onaya Gönder")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(Model.OgrenciNotu))
+    {
+        <div class="su-kart"><div class="su-kart-govde"><b>Plan açıklamam:</b> @Model.OgrenciNotu</div></div>
+    }
+</form>
+
+@if (Model.Gecmis.Count > 0)
+{
+    <div class="su-kart">
+        <div class="su-kart-baslik"><h2>@Ikon.Ciz("gecmis") Plan Geçmişi</h2><span class="small text-soluk">Önceki sürümler silinmez</span></div>
+        <div class="su-kart-govde">
+            <ul class="su-cizelge">
+                @foreach (var g in Model.Gecmis)
+                {
+                    <li class="@(g.Islem == "Onaylandı" ? "altin" : "")">
+                        <b>@g.Islem</b> <small>• Sürüm @g.Surum • @Bicim.TarihSaat(g.Zaman) • @g.Kullanici.GorunenAd</small>
+                        @if (!string.IsNullOrEmpty(g.GunlerOzeti))
+                        {
+                            <div class="small text-soluk">@g.GunlerOzeti</div>
+                        }
+                        @if (!string.IsNullOrEmpty(g.Not))
+                        {
+                            <div class="small">“@g.Not”</div>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/takvim.js" asp-append-version="true"></script>
+}

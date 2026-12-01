@@ -1,0 +1,85 @@
+@model List<Gorev>
+@{
+    ViewData["Title"] = "Görevler";
+    GorevDurumu? durum = ViewBag.Durum;
+    int? katilimId = ViewBag.KatilimId;
+    var ogrenciler = ViewBag.Ogrenciler as List<Katilim> ?? new List<Katilim>();
+    var bugun = Saat.Bugun;
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("gorev") Görevler</h1><p>Görev atayın, “Tamamlandı” veya “Tamamlanmadı” olarak işaretleyin. Her değişiklik tarihiyle geçmişe yazılır.</p></div></div>
+<div class="row g-3">
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("arti") Yeni Görev</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="GorevEkle" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="katilimId">Öğrenci</label>
+                        <select class="form-select" id="katilimId" name="katilimId" required>
+                            <option value="">Seçin…</option>
+                            @foreach (var k in ogrenciler) { <option value="@k.Id" selected="@(katilimId == k.Id)">@k.Ogrenci.AdSoyad (@k.Ogrenci.OgrenciNo)</option> }
+                        </select>
+                    </div>
+                    <div class="mb-3"><label class="form-label" for="baslik">Görev başlığı</label><input class="form-control" id="baslik" name="baslik" required maxlength="200" /></div>
+                    <div class="mb-3"><label class="form-label" for="aciklama">Açıklama</label><textarea class="form-control" id="aciklama" name="aciklama" rows="3" maxlength="2000"></textarea></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label">Atanma tarihi</label><input class="form-control" value="@bugun.ToString("dd.MM.yyyy")" disabled /></div>
+                        <div class="col-6"><label class="form-label" for="hedefTarih">Hedef tarih</label><input type="date" class="form-control" id="hedefTarih" name="hedefTarih" min="@bugun.ToString("yyyy-MM-dd")" /></div>
+                    </div>
+                    <button class="btn btn-primary w-100">@Ikon.Ciz("gonder") Görevi Ata</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <form method="get" class="su-filtre">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="fk">Öğrenci</label>
+                    <select class="form-select" id="fk" name="katilimId" data-otomatik-gonder><option value="">Tümü</option>@foreach (var k in ogrenciler){<option value="@k.Id" selected="@(katilimId == k.Id)">@k.Ogrenci.AdSoyad</option>}</select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="fd">Durum</label>
+                    <select class="form-select" id="fd" name="durum" data-otomatik-gonder><option value="">Tümü</option>@foreach (GorevDurumu d in Enum.GetValues(typeof(GorevDurumu))){<option value="@d" selected="@(durum == d)">@d.Ad()</option>}</select>
+                </div>
+                <div class="col-md-3"><button class="btn btn-outline-primary w-100">@Ikon.Ciz("filtre") Filtrele</button></div>
+            </div>
+        </form>
+        @if (Model.Count == 0) { <div class="su-kart"><div class="su-bos">@Ikon.Ciz("gorev")<div>Görev yok.</div></div></div> }
+        @foreach (var g in Model)
+        {
+            bool gecikti = g.Durum == GorevDurumu.Atandi && g.HedefTarih < bugun;
+            <div class="su-kart">
+                <div class="su-kart-baslik">
+                    <div><h3>@g.Baslik</h3><div class="small text-soluk"><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@g.KatilimId" asp-route-sekme="gorev">@g.Katilim.Ogrenci.AdSoyad</a> • Atanma @Bicim.Tarih(g.AtanmaTarihi) • Hedef <span class="@(gecikti ? "text-danger fw-bold" : "")">@Bicim.Tarih(g.HedefTarih)</span></div></div>
+                    <span class="badge text-bg-@(g.Durum.Rozet())">@g.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    @if (!string.IsNullOrEmpty(g.Aciklama)) { <p>@g.Aciklama</p> }
+                    <form asp-action="GorevDurum" asp-route-id="@g.Id" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small" for="d@(g.Id)">Durum</label>
+                            <select class="form-select form-select-sm" id="d@(g.Id)" name="durum">
+                                @foreach (GorevDurumu d in Enum.GetValues(typeof(GorevDurumu))) { <option value="@d" selected="@(g.Durum == d)">@d.Ad()</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6"><label class="form-label small" for="n@(g.Id)">Değerlendirme notu</label><input class="form-control form-control-sm" id="n@(g.Id)" name="not" maxlength="1000" /></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Güncelle</button></div>
+                    </form>
+                    @if (g.Gecmis.Count > 0)
+                    {
+                        <details class="su-acilir mt-3">
+                            <summary class="small text-primary">@Ikon.Ciz("gecmis") Geçmiş (@g.Gecmis.Count)</summary>
+                            <ul class="su-cizelge mt-2 small">
+                                @foreach (var h in g.Gecmis.OrderByDescending(x => x.Zaman))
+                                {
+                                    <li>@(h.EskiDurum?.Ad() ?? "—") → <b>@h.YeniDurum.Ad()</b> • @Bicim.TarihSaat(h.Zaman) • @h.Kullanici.GorunenAd @if (!string.IsNullOrEmpty(h.Not)){<div class="text-soluk">@h.Not</div>}</li>
+                                }
+                            </ul>
+                        </details>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

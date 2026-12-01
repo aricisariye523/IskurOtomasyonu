@@ -1,0 +1,99 @@
+@model List<KarekodOturumu>
+@{
+    ViewData["Title"] = "Karekod Oturumları";
+    var birimler = ViewBag.Birimler as List<Birim> ?? new List<Birim>();
+    var sayilar = ViewBag.Sayilar as Dictionary<int, int> ?? new Dictionary<int, int>();
+    DateTime simdi = ViewBag.Simdi;
+    bool bolumBaskani = User.Rolu() == Rol.BolumBaskani;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("qr") Dinamik Karekod Oturumları</h1><p>Belirlenen gün ve saat aralığında 30 saniyede bir yenilenen karekod üretilir. Kod kopyalanıp paylaşılsa bile kısa sürede geçersiz olur.</p></div>
+</div>
+<div class="row g-3">
+    <div class="col-xl-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("arti") Yeni Oturum</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="Olustur" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="ad">Oturum adı</label>
+                        <input class="form-control" id="ad" name="ad" required maxlength="150" value="@(bolumBaskani ? "Bölüm Girişi" : "Teknoloji Fakültesi Giriş Ekranı")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="birimId">Birim</label>
+                        <select class="form-select" id="birimId" name="birimId">
+                            @if (!bolumBaskani)
+                            {
+                                <option value="">Tüm birimler (fakülte girişi)</option>
+                            }
+                            @foreach (var b in birimler)
+                            {
+                                <option value="@b.Id">@b.Ad</option>
+                            }
+                        </select>
+                        <div class="form-text">Birim seçilirse yalnızca o birime atanmış öğrenciler okutabilir.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="tarih">Tarih</label>
+                        <input type="date" class="form-control" id="tarih" name="tarih" value="@simdi.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label" for="baslangic">Başlangıç</label><input type="time" class="form-control" id="baslangic" name="baslangic" value="08:00" required /></div>
+                        <div class="col-6"><label class="form-label" for="bitis">Bitiş</label><input type="time" class="form-control" id="bitis" name="bitis" value="17:30" required /></div>
+                    </div>
+                    <button class="btn btn-primary w-100">@Ikon.Ciz("qr") Oturumu Aç</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("liste") Oturumlar</h2></div>
+            <div class="su-kart-govde p-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="su-bos">@Ikon.Ciz("qr")<div>Henüz oturum yok.</div></div>
+                }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-hover">
+                            <thead><tr><th>Oturum</th><th>Zaman</th><th>Durum</th><th class="text-end">Okutma</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var o in Model)
+                                {
+                                    bool aktif = o.Aktif && o.BaslangicZamani <= simdi && o.BitisZamani >= simdi;
+                                    <tr>
+                                        <td><b>@o.Ad</b><div class="small text-soluk">@(o.Birim?.Ad ?? "Tüm birimler") • @o.Olusturan.GorunenAd</div></td>
+                                        <td class="text-nowrap small">@o.BaslangicZamani.ToString("dd.MM.yyyy")<br />@o.BaslangicZamani.ToString("HH:mm") – @o.BitisZamani.ToString("HH:mm")</td>
+                                        <td>
+                                            @if (aktif) { <span class="su-durum yesil">Yayında</span> }
+                                            else if (!o.Aktif) { <span class="su-durum gri">Kapatıldı</span> }
+                                            else if (o.BaslangicZamani > simdi) { <span class="su-durum mavi">Bekliyor</span> }
+                                            else { <span class="su-durum gri">Süresi doldu</span> }
+                                        </td>
+                                        <td class="text-end fw-650">@(sayilar.TryGetValue(o.Id, out var n) ? n : 0)</td>
+                                        <td class="text-end">
+                                            <div class="satir-eylem">
+                                                @if (aktif || o.BaslangicZamani > simdi)
+                                                {
+                                                    <a asp-action="Ekran" asp-route-id="@o.Id" target="_blank" class="btn btn-sm btn-primary">@Ikon.Ciz("qr") Ekranı Aç</a>
+                                                }
+                                                @if (o.Aktif && o.BitisZamani >= simdi)
+                                                {
+                                                    <form asp-action="Kapat" asp-route-id="@o.Id" method="post" data-onay="Oturum kapatılsın mı? Kodlar hemen geçersiz olur.">
+                                                        <button class="btn btn-sm btn-outline-danger">Kapat</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

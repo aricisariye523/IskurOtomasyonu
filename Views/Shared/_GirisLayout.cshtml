@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1c458b" />
+    <title>@ViewData["Title"] • İŞKUR Otomasyonu • Selçuk Üniversitesi</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="giris-govde">
+    <partial name="_IkonSeti" />
+    <div class="giris-zemin">
+        <section class="giris-sol">
+            <div class="giris-desen" aria-hidden="true"></div>
+            <div class="giris-sol-ic">
+                <div class="giris-kurum">
+                    <partial name="_Logo" model="@("giris-logo")" />
+                    <div>
+                        <div class="giris-kurum-ad">T.C. Selçuk Üniversitesi</div>
+                        <div class="giris-kurum-alt">Teknoloji Fakültesi</div>
+                    </div>
+                </div>
+                <span class="giris-rozet">İŞKUR Gençlik Programı</span>
+                <h1>Öğrenci Çalışma ve<br />Devam Takip Sistemi</h1>
+                <p>Aylık çalışma planından karekodlu devam kaydına, izin hakkı takibinden aylık puantaja kadar tüm süreç tek ekranda.</p>
+                <div class="giris-ozellik">
+                    <div><span>@Ikon.Ciz("takvim")</span><div><b>Renkli aylık plan</b><small>Ders, tatil ve sınav günleri otomatik kontrol</small></div></div>
+                    <div><span>@Ikon.Ciz("qr")</span><div><b>Dinamik karekod</b><small>30 saniyede yenilenen güvenli devam kaydı</small></div></div>
+                    <div><span>@Ikon.Ciz("semsiye")</span><div><b>İzin hakkı takibi</b><small>Kalan gün, uyarı ve onay süreci</small></div></div>
+                    <div><span>@Ikon.Ciz("rapor")</span><div><b>Excel aylık döküm</b><small>Öğrenci, bölüm ve fakülte raporları</small></div></div>
+                </div>
+            </div>
+            <div class="giris-alt">© @Saat.Bugun.Year Selçuk Üniversitesi Teknoloji Fakültesi • Konya</div>
+        </section>
+        <section class="giris-sag">
+            <div class="giris-kart">
+                <div class="giris-kart-logo">
+                    <partial name="_Logo" model="@("giris-kart-logo-resim")" />
+                </div>
+                <partial name="_Mesajlar" />
+                @RenderBody()
+            </div>
+            <div class="giris-kvkk">@Ikon.Ciz("kalkan") Kişisel verileriniz 6698 sayılı KVKK kapsamında korunur.</div>
+        </section>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

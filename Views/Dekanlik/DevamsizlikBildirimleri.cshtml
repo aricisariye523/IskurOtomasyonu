@@ -1,0 +1,47 @@
+@model List<DevamsizlikBildirimi>
+@{
+    ViewData["Title"] = "Devamsızlık Bildirimleri";
+    BildirimDurumu durum = ViewBag.Durum;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("bayrak") Devamsızlık Bildirimleri</h1><p>Danışmanların bildirdiği ve bölüm başkanlarının dekanlığa ilettiği devam sorunları.</p></div>
+</div>
+<div class="su-sekmeler mb-3 bg-white rounded-top">
+    @foreach (BildirimDurumu d in Enum.GetValues(typeof(BildirimDurumu)))
+    {
+        <a asp-action="DevamsizlikBildirimleri" asp-route-durum="@d" class="@(d == durum ? "aktif" : "")">@d.Ad()</a>
+    }
+</div>
+@if (Model.Count == 0)
+{
+    <div class="su-kart"><div class="su-bos">@Ikon.Ciz("bayrak")<div>Bu durumda bildirim yok.</div></div></div>
+}
+<div class="row g-3">
+    @foreach (var b in Model)
+    {
+        <div class="col-lg-6">
+            <div class="su-kart h-100 mb-0">
+                <div class="su-kart-baslik">
+                    <div><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@b.KatilimId" class="fw-650">@b.Katilim.Ogrenci.AdSoyad</a><div class="small text-soluk">@b.Katilim.Ogrenci.OgrenciNo • @b.Katilim.Ogrenci.Bolum.Ad</div></div>
+                    <span class="badge text-bg-@(b.Durum.Rozet())">@b.Durum.Ad()</span>
+                </div>
+                <div class="su-kart-govde">
+                    <dl class="su-dl small">
+                        <dt>Devamsızlık günü</dt><dd>@Bicim.Tarih(b.Tarih)</dd>
+                        <dt>Danışman</dt><dd>@b.Bildiren.GorunenAd • @Bicim.TarihSaat(b.BildirimZamani)</dd>
+                        <dt>Açıklama</dt><dd class="fw-normal">@b.Aciklama</dd>
+                        @if (!string.IsNullOrEmpty(b.BolumNotu)) { <dt>Bölüm notu</dt><dd class="fw-normal">@b.BolumNotu<br /><small class="text-soluk">@(b.IslemYapan?.GorunenAd) • @Bicim.TarihSaat(b.IslemZamani)</small></dd> }
+                    </dl>
+                    @if (b.Durum != BildirimDurumu.Kapatildi)
+                    {
+                        <form asp-action="BildirimKapat" asp-route-id="@b.Id" method="post" class="d-flex gap-2 mt-3">
+                            <input class="form-control form-control-sm" name="not" placeholder="Dekanlık notu (isteğe bağlı)" />
+                            <button class="btn btn-sm btn-outline-primary text-nowrap">Kapat</button>
+                        </form>
+                        <a asp-action="Ilisik" class="small d-inline-block mt-2">İlişik değerlendirmesine git →</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

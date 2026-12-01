@@ -1,0 +1,105 @@
+@model TakvimGorunumModel
+@{
+    var bugun = Saat.Bugun;
+    var haftalar = Model.Gunler.Where(g => !g.HaftaSonu).GroupBy(g => Saat.HaftaBasi(g.Tarih)).OrderBy(g => g.Key).ToList();
+    var ilk = Model.Gunler.FirstOrDefault();
+    var ayBas = ilk?.Tarih ?? bugun;
+    var aySon = Model.Gunler.LastOrDefault()?.Tarih ?? bugun;
+}
+<div class="tk-lejant mb-3">
+    <span><i class="r-yesil">✓</i> Seçili / çalışmaya uygun</span>
+    <span><i class="r-sari">!</i> Ders var, yarım gün veya açıklama gerekli</span>
+    <span><i class="r-kirmizi">✕</i> Resmî tatil / uygun değil</span>
+    <span><i class="r-gri">○</i> Henüz belirlenmedi</span>
+    @if (Model.DevamGoster)
+    {
+        <span><span class="pk pk-1">1</span> Çalıştı</span>
+        <span><span class="pk pk-İ">İ</span> İzinli</span>
+        <span><span class="pk pk-G">G</span> Gelmedi</span>
+    }
+</div>
+
+<div data-takvim data-en-az="@Model.HaftalikEnAz" data-en-fazla="@Model.HaftalikEnFazla">
+    <div class="tk-gunbaslik">
+        <div>Pazartesi</div><div>Salı</div><div>Çarşamba</div><div>Perşembe</div><div>Cuma</div><div class="text-center">Hafta</div>
+    </div>
+    @foreach (var hafta in haftalar)
+    {
+        var haftaBas = hafta.Key;
+        var haftaSon = haftaBas.AddDays(4);
+        bool bolunmus = haftaBas < ayBas || haftaSon > aySon;
+        bool muaf = bolunmus || hafta.Any(g => g.SinavAdi != null) || hafta.All(g => g.SecilebilirDilimler.Count == 0) || haftaSon <= bugun;
+        <div class="tk-hafta" data-hafta="@haftaBas.ToString("yyyy-MM-dd")" data-muaf="@(muaf ? "1" : "0")">
+            @for (int i = 0; i < 5; i++)
+            {
+                var t = haftaBas.AddDays(i);
+                var g = hafta.FirstOrDefault(x => x.Tarih == t);
+                if (g == null)
+                {
+                    <div class="tk-gun tk-bos" aria-hidden="true"></div>
+                    continue;
+                }
+                bool duzenle = Model.Duzenlenebilir && g.Secilebilir;
+                <div class="tk-gun r-@(g.Renk) @(g.Tarih == bugun ? "bugun" : "")" data-tarih="@g.Tarih.ToString("yyyy-MM-dd")"
+                     data-secili="@(g.SeciliDilim.HasValue ? "1" : "0")"
+                     data-aciklama-gerekir="@(string.Join(",", g.AciklamaGerektirenDilimler))"
+                     data-varsayilan-renk="@(g.DersDilimleri.Count > 0 || g.YarimGunTatil || g.SinavAdi != null ? "r-sari" : "r-gri")"
+                     data-varsayilan-durum="@(g.DersDilimleri.Count > 0 || g.YarimGunTatil || g.SinavAdi != null ? g.Durum : "Uygun • henüz belirlenmedi")"
+                     data-varsayilan-ikon="@(g.DersDilimleri.Count > 0 ? "!" : g.YarimGunTatil ? "½" : g.SinavAdi != null ? "S" : "○")">
+                    <div class="tk-ust">
+                        <span class="tk-no">@g.Tarih.Day</span>
+                        <span class="tk-gunad">@Etiketler.GunAd(g.Tarih)</span>
+                        @if (Model.DevamGoster && g.DevamKodu != null)
+                        {
+                            <span class="pk pk-@(g.DevamKodu) ms-auto" title="Devam durumu">@g.DevamKodu</span>
+                        }
+                        <span class="tk-isaret @(Model.DevamGoster && g.DevamKodu != null ? "ms-1" : "")" aria-hidden="true">@g.Ikon</span>
+                    </div>
+                    <div class="tk-durum">@g.Durum</div>
+                    @if (g.DersDilimleri.Count > 0)
+                    {
+                        <div class="small text-soluk" style="font-size:.72rem">Ders: @(string.Join(", ", g.DersDilimleri.Select(d => d.Ad())))@(g.DersAdlari.Count > 0 ? " (" + string.Join(", ", g.DersAdlari.Distinct()) + ")" : "")</div>
+                    }
+                    @if (duzenle)
+                    {
+                        <label class="visually-hidden" for="gun_@(g.Tarih.Day)">@(g.Tarih.ToString("dd MMMM")) çalışma dilimi</label>
+                        <select class="form-select form-select-sm tk-secim mt-auto" name="gun_@(g.Tarih.Day)" id="gun_@(g.Tarih.Day)">
+                            <option value="">— Çalışmayacağım</option>
+                            @foreach (var d in g.SecilebilirDilimler)
+                            {
+                                var etiket = d.Ad() + (g.AciklamaGerektirenDilimler.Contains(d) ? " (ders var)" : "");
+                                if (g.SeciliDilim == d)
+                                {
+                                    <option value="@d" selected>@etiket</option>
+                                }
+                                else
+                                {
+                                    <option value="@d">@etiket</option>
+                                }
+                            }
+                        </select>
+                        <input type="text" class="form-control form-control-sm tk-not" name="not_@(g.Tarih.Day)" value="@g.Aciklama" maxlength="500"
+                               placeholder="Neden bu günü seçtiniz? (zorunlu)" hidden="@(string.IsNullOrEmpty(g.Aciklama))" />
+                    }
+                    else if (!string.IsNullOrEmpty(g.Aciklama))
+                    {
+                        <div class="small fst-italic text-soluk" style="font-size:.72rem">Not: @g.Aciklama</div>
+                    }
+                    @if (Model.IzinBaglantisi && g.SeciliDilim.HasValue && g.Tarih > bugun && g.DevamKodu != "İ")
+                    {
+                        <a class="tk-izin" href="@Url.Action("Izinler", "Ogrenci", new { tarih = g.Tarih.ToString("yyyy-MM-dd") })" title="Bu gün için izin talebi">@Ikon.Ciz("semsiye") İzin al</a>
+                    }
+                </div>
+            }
+            @{
+                int seciliSayi = hafta.Count(x => x.SeciliDilim.HasValue);
+                bool hataVar = seciliSayi > Model.HaftalikEnFazla || (!muaf && seciliSayi < Model.HaftalikEnAz);
+            }
+            <div class="tk-hafta-ozet @(hataVar ? "hata" : seciliSayi > 0 ? "tamam" : "")">
+                <span class="d-md-block">@haftaBas.ToString("dd.MM") – @haftaSon.ToString("dd.MM")</span>
+                <span><b>@seciliSayi</b> / @Model.HaftalikEnFazla gün</span>
+                <small>@(muaf ? "sınav/kısmi hafta" : "en az " + Model.HaftalikEnAz)</small>
+            </div>
+        </div>
+    }
+</div>

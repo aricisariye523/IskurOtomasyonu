@@ -1,0 +1,58 @@
+@model List<Birim>
+@{
+    ViewData["Title"] = "Çalışma Birimleri";
+    var d = ViewBag.Duzenlenen as Birim;
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    var sayilar = ViewBag.Sayilar as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("birim") Çalışma Birimleri</h1><p>Öğrencinin fiilen çalıştığı yerler (Dekanlık, Bilgi İşlem, laboratuvar…). Kaydı olan birimler silinmez, pasife alınır.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@(d == null ? "Yeni Birim" : "Birimi Düzenle")</h2></div>
+            <div class="su-kart-govde">
+                <form asp-action="BirimKaydet" method="post">
+                    <input type="hidden" name="id" value="@(d?.Id)" />
+                    <div class="mb-3"><label class="form-label" for="kod">Kod</label><input class="form-control text-uppercase" id="kod" name="kod" value="@(d?.Kod)" required maxlength="20" /></div>
+                    <div class="mb-3"><label class="form-label" for="ad">Birim adı</label><input class="form-control" id="ad" name="ad" value="@(d?.Ad)" required maxlength="150" /></div>
+                    <div class="mb-3"><label class="form-label" for="konum">Konum</label><input class="form-control" id="konum" name="konum" value="@(d?.Konum)" maxlength="200" /></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="bolumId">Bağlı bölüm (isteğe bağlı)</label>
+                        <select class="form-select" id="bolumId" name="bolumId">
+                            <option value="">Fakülte geneli</option>
+                            @foreach (var b in bolumler) { <option value="@b.Id" selected="@(d?.BolumId == b.Id)">@b.Ad</option> }
+                        </select>
+                        <div class="form-text">Bölüme bağlı birimler için bölüm başkanı karekod oturumu açabilir.</div>
+                    </div>
+                    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="aktif" name="aktif" value="true" checked="@(d?.Aktif ?? true)" /><label class="form-check-label" for="aktif">Aktif</label></div>
+                    <button class="btn btn-primary">@Ikon.Ciz("onay") Kaydet</button>
+                    @if (d != null) { <a asp-action="Birimler" class="btn btn-link">Vazgeç</a> }
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="su-kart">
+            <div class="su-kart-govde p-0">
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th>Kod</th><th>Birim</th><th>Bölüm</th><th class="text-end">Etkin öğrenci</th><th>Durum</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var x in Model)
+                            {
+                                <tr>
+                                    <td class="fw-650">@x.Kod</td>
+                                    <td>@x.Ad<div class="small text-soluk">@x.Konum</div></td>
+                                    <td class="small">@(x.Bolum?.Ad ?? "—")</td>
+                                    <td class="text-end">@(sayilar.TryGetValue(x.Id, out var n) ? n : 0)</td>
+                                    <td><span class="su-durum @(x.Aktif ? "yesil" : "gri")">@(x.Aktif ? "Aktif" : "Pasif")</span></td>
+                                    <td class="text-end"><a asp-action="Birimler" asp-route-duzenle="@x.Id" class="btn btn-sm btn-outline-primary">@Ikon.Ciz("duzenle")</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

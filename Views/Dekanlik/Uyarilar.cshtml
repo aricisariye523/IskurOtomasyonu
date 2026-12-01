@@ -1,0 +1,64 @@
+@model List<UyariSatiri>
+@{
+    ViewData["Title"] = "Uyarılar";
+    int sinir = ViewBag.DevamsizlikSiniri, esik = ViewBag.IzinEsik;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("uyari") İzin ve Devamsızlık Uyarıları</h1><p>Devamsızlık sınırı: <b>@sinir gün</b> • İzin uyarı eşiği: kalan <b>@esik gün</b>. Sınırlar <a asp-controller="Tanimlar" asp-action="Ayarlar">Sistem Ayarları</a>'ndan değiştirilebilir.</p></div>
+    <div class="su-baslik-eylem">
+        <a asp-controller="Rapor" asp-action="Index" asp-route-Tur="ilisik" class="btn btn-outline-primary">@Ikon.Ciz("rapor") Rapor olarak al</a>
+    </div>
+</div>
+<div class="alert alert-info small">@Ikon.Ciz("bilgi") Sistem kuralları otomatik hesaplar ve uyarır; ilişik kesme gibi nihai idari kararlar yetkili birimlerce, mevzuat çerçevesinde verilir.</div>
+
+<div class="su-kart">
+    <div class="su-kart-govde p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="su-bos">@Ikon.Ciz("onay")<div>Uyarı gerektiren öğrenci yok.</div></div>
+        }
+        else
+        {
+            <div class="tablo-kaydir">
+                <table class="table table-hover">
+                    <thead><tr><th>Öğrenci</th><th>Bölüm</th><th class="text-end">Hak</th><th class="text-end">Kullanılan</th><th class="text-end">Bekleyen</th><th class="text-end">Kalan</th><th class="text-end">Sağlık r.</th><th class="text-end">Devamsızlık</th><th>Uyarı</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var u in Model)
+                        {
+                            <tr class="@(u.IzinAsan || u.DevamsizlikAsan ? "tehlike" : "uyari")">
+                                <td><a asp-controller="Kayit" asp-action="Detay" asp-route-id="@u.KatilimId" class="fw-650">@u.AdSoyad</a><div class="small text-soluk">@u.OgrenciNo</div></td>
+                                <td class="small">@u.Bolum</td>
+                                <td class="text-end">@Bicim.Gun(u.Izin.Hak)</td>
+                                <td class="text-end">@Bicim.Gun(u.Izin.Kullanilan)</td>
+                                <td class="text-end">@Bicim.Gun(u.Izin.Bekleyen)</td>
+                                <td class="text-end fw-bold">@Bicim.Gun(u.Izin.Kalan)</td>
+                                <td class="text-end">@Bicim.Gun(u.Izin.SaglikRaporuGun)</td>
+                                <td class="text-end fw-bold">@u.Devamsizlik</td>
+                                <td class="small">
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @if (u.IzinAsan) { <span class="su-durum kirmizi">İzin hakkı doldu</span> } else if (u.IzinYaklasan) { <span class="su-durum sari">İzne yakın</span> }
+                                        @if (u.DevamsizlikAsan) { <span class="su-durum kirmizi">Devamsızlık sınırı</span> } else if (u.DevamsizlikYaklasan) { <span class="su-durum sari">Devamsızlık</span> }
+                                        @if (u.AcikIlisikVar) { <span class="su-durum mavi">Değerlendirmede</span> }
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    @if (u.IlisikDegerlendirmesiGerekir && !u.AcikIlisikVar)
+                                    {
+                                        <details class="su-acilir">
+                                            <summary class="btn btn-sm btn-outline-danger">Değerlendirme başlat</summary>
+                                            <form asp-action="IlisikBaslat" method="post" class="mt-2" style="min-width:240px">
+                                                <input type="hidden" name="katilimId" value="@u.KatilimId" />
+                                                <textarea class="form-control form-control-sm mb-2" name="gerekce" rows="2" required>@(u.DevamsizlikAsan ? $"Devamsızlık sınırına ulaşıldı ({u.Devamsizlik} gün). " : "")@(u.IzinAsan ? "İzin hakkı aşıldı." : "")</textarea>
+                                                <button class="btn btn-sm btn-danger w-100">Başlat</button>
+                                            </form>
+                                        </details>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

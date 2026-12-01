@@ -1,0 +1,28 @@
+@model List<SistemAyari>
+@{
+    ViewData["Title"] = "Sistem Ayarları";
+}
+<div class="su-baslik"><div><h1>@Ikon.Ciz("ayar") Sistem Ayarları</h1><p>İzin hakkı, devamsızlık sınırı ve çalışma kuralları kod değiştirmeden buradan güncellenir. Değişiklikler denetim kaydına yazılır.</p></div></div>
+<div class="alert alert-warning small">@Ikon.Ciz("uyari") İzin/devamsızlık sınırları ve ilişik kesme koşulları güncel İŞKUR mevzuatı ve üniversite uygulama esaslarına göre yetkili birimlerce kesinleştirilmelidir.</div>
+<form asp-action="Ayarlar" method="post">
+    <div class="su-kart">
+        <div class="su-kart-govde p-0">
+            <div class="tablo-kaydir">
+                <table class="table align-middle">
+                    <thead><tr><th>Ayar</th><th style="width:160px">Değer</th><th>Son güncelleme</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model)
+                        {
+                            <tr>
+                                <td><label for="ayar_@(a.Anahtar)" class="fw-650 d-block">@a.Aciklama</label><code class="small">@a.Anahtar</code></td>
+                                <td><input class="form-control" type="number" min="0" max="10000" id="ayar_@(a.Anahtar)" name="degerler[@a.Anahtar]" value="@a.Deger" required /></td>
+                                <td class="small text-soluk">@Bicim.TarihSaat(a.GuncellemeZamani)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <button class="btn btn-primary" data-onay="Ayarlar kaydedilsin mi? Yeni kurallar hemen uygulanır.">@Ikon.Ciz("onay") Ayarları Kaydet</button>
+</form>

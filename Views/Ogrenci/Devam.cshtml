@@ -1,0 +1,93 @@
+@model AylikOzet
+@{
+    ViewData["Title"] = "Karekod & Devam";
+    int yil = ViewBag.Yil, ay = ViewBag.Ay;
+    var kayitlar = ViewBag.Kayitlar as List<DevamKaydi> ?? new List<DevamKaydi>();
+    var duzeltmeler = ViewBag.Duzeltmeler as List<DevamDuzeltme> ?? new List<DevamDuzeltme>();
+    bool oturumVar = ViewBag.AktifOturumVar;
+    var onceki = new DateTime(yil, ay, 1).AddMonths(-1);
+    var sonraki = new DateTime(yil, ay, 1).AddMonths(1);
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("qr") Karekod & Devam</h1><p>Çalışma gününüzde birimdeki ekranda gösterilen karekodu telefonunuzun kamerasıyla okutun. Kod 30 saniyede bir yenilenir.</p></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="su-kart">
+            <div class="su-kart-baslik"><h2>@Ikon.Ciz("kamera") Devam Kaydı Oluştur</h2></div>
+            <div class="su-kart-govde">
+                <ol class="small ps-3 mb-3">
+                    <li>Telefonunuzun kamerasını ekrandaki karekoda tutun.</li>
+                    <li>Açılan bağlantıda <b>“Devamımı Kaydet”</b> düğmesine basın.</li>
+                    <li>Kamera açılmıyorsa ekrandaki 6 haneli kodu aşağıya yazın.</li>
+                </ol>
+                <form asp-action="KodGir" method="post" class="d-flex gap-2">
+                    <label for="kod" class="visually-hidden">6 haneli kod</label>
+                    <input id="kod" name="kod" class="form-control form-control-lg text-center kopyala-kod" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required autocomplete="off" />
+                    <button class="btn btn-primary btn-lg">@Ikon.Ciz("onay") Kaydet</button>
+                </form>
+                <div class="small mt-2 @(oturumVar ? "text-success" : "text-soluk")">@(oturumVar ? "Şu anda açık karekod oturumu var." : "Şu anda açık karekod oturumu görünmüyor.")</div>
+                <hr />
+                <div class="small text-soluk">Sistem; öğrenciyi, tarihi, saati, çalışma planınızı, izin durumunuzu ve kodun süresini kontrol eder. Aynı gün için ikinci kayıt oluşturulamaz.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="su-kart">
+            <div class="su-kart-baslik">
+                <h2>@Ikon.Ciz("liste") @Bicim.AyYil(yil, ay) Devam Durumum</h2>
+                <div class="d-flex gap-1">
+                    <a asp-action="Devam" asp-route-yil="@onceki.Year" asp-route-ay="@onceki.Month" class="btn btn-sm btn-outline-primary" title="Önceki ay">@Ikon.Ciz("sol")</a>
+                    <a asp-action="Devam" asp-route-yil="@sonraki.Year" asp-route-ay="@sonraki.Month" class="btn btn-sm btn-outline-primary" title="Sonraki ay">@Ikon.Ciz("sag")</a>
+                </div>
+            </div>
+            <div class="su-kart-govde">
+                <div class="d-flex flex-wrap gap-3 small mb-3">
+                    <span>Planlanan: <b>@Model.PlanlananGun gün</b> (@Bicim.SaatMetni(Model.PlanlananDakika) sa)</span>
+                    <span>Gerçekleşen: <b>@Model.GerceklesenGun gün</b> (@Bicim.SaatMetni(Model.GerceklesenDakika) sa)</span>
+                    <span>İzinli: <b>@Model.IzinliGun</b></span>
+                    <span>Gelmedi: <b class="text-danger">@Model.GelmediGun</b></span>
+                </div>
+                @if (Model.Gunler.Count == 0)
+                {
+                    <div class="su-bos">@Ikon.Ciz("takvim")<div>Bu ay için gönderilmiş planınız yok.</div></div>
+                }
+                else
+                {
+                    <div class="tablo-kaydir">
+                        <table class="table table-sm">
+                            <thead><tr><th>Tarih</th><th>Dilim</th><th>Durum</th><th>Okutma</th><th>Süre</th></tr></thead>
+                            <tbody>
+                                @foreach (var g in Model.Gunler.Values.OrderBy(x => x.Tarih))
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@g.Tarih.ToString("dd.MM ddd")</td>
+                                        <td>@(g.Dilim?.Ad() ?? "Plan dışı")</td>
+                                        <td><span class="pk pk-@(g.Kod)">@g.Kod</span></td>
+                                        <td class="small">@(g.OkutmaZamani?.ToString("HH:mm") ?? "—") @(g.Kaynak?.Ad())</td>
+                                        <td>@(g.GercekDakika > 0 ? Bicim.SaatMetni(g.GercekDakika) + " sa" : "")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+        @if (duzeltmeler.Count > 0)
+        {
+            <div class="su-kart">
+                <div class="su-kart-baslik"><h2>@Ikon.Ciz("duzenle") Yetkili Düzeltmeleri</h2></div>
+                <div class="su-kart-govde">
+                    <ul class="su-cizelge">
+                        @foreach (var d in duzeltmeler)
+                        {
+                            <li><b>@Bicim.Tarih(d.Tarih)</b>: @(d.EskiDurum ?? "kayıt yok") → @d.YeniDurum <br /><small>@Bicim.TarihSaat(d.Zaman) • @d.Kullanici.GorunenAd • @d.Gerekce</small></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,10 @@
+@{
+    ViewData["Title"] = "Yetkisiz Erişim";
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_GirisLayout";
+}
+<div class="su-bos">
+    @Ikon.Ciz("kalkan", "ik-xl text-danger")
+    <h2 class="h4 mt-2">Bu sayfaya erişim yetkiniz yok</h2>
+    <p>Her rol yalnızca kendi kapsamındaki kayıtlara erişebilir. Yetkiniz olduğunu düşünüyorsanız Fakülte Sekreterliği ile iletişime geçin.</p>
+    <a asp-controller="Panel" asp-action="Index" class="btn btn-primary">@Ikon.Ciz("ev") Ana panele dön</a>
+</div>

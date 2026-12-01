@@ -1,0 +1,84 @@
+@model List<AylikPlan>
+@{
+    ViewData["Title"] = "Plan Onayları";
+    int yil = ViewBag.Yil, ay = ViewBag.Ay;
+    PlanDurumu? durum = ViewBag.Durum;
+    int? bolumId = ViewBag.BolumId;
+    var bolumler = ViewBag.Bolumler as List<Bolum> ?? new List<Bolum>();
+    int gondermeyen = ViewBag.PlanGondermeyenSayisi;
+}
+<div class="su-baslik">
+    <div><h1>@Ikon.Ciz("takvim") Aylık Çalışma Planı Onayları</h1><p>Öğrencilerin gönderdiği planları inceleyin; onaylayın veya notla düzeltme isteyin. Önceki sürümler korunur.</p></div>
+</div>
+
+<form method="get" class="su-filtre">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label" for="yil">Yıl</label><input class="form-control" type="number" id="yil" name="yil" value="@yil" min="2020" max="2100" /></div>
+        <div class="col-6 col-md-2">
+            <label class="form-label" for="ay">Ay</label>
+            <select class="form-select" id="ay" name="ay">@for (int i = 1; i <= 12; i++){<option value="@i" selected="@(i == ay)">@Etiketler.AyAd(i)</option>}</select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="durum">Durum</label>
+            <select class="form-select" id="durum" name="durum">
+                <option value="">Tümü</option>
+                @foreach (PlanDurumu d in Enum.GetValues(typeof(PlanDurumu))) { <option value="@d" selected="@(durum == d)">@d.Ad()</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="bolumId">Bölüm</label>
+            <select class="form-select" id="bolumId" name="bolumId">
+                <option value="">Tüm bölümler</option>
+                @foreach (var b in bolumler) { <option value="@b.Id" selected="@(bolumId == b.Id)">@b.Ad</option> }
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">@Ikon.Ciz("filtre") Listele</button></div>
+    </div>
+</form>
+
+@if (gondermeyen > 0)
+{
+    <div class="alert alert-warning">@Ikon.Ciz("uyari") @Bicim.AyYil(yil, ay) için <b>@gondermeyen aktif öğrenci</b> henüz plan göndermedi.</div>
+}
+
+<form asp-action="TopluPlanOnay" method="post">
+    <input type="hidden" name="yil" value="@yil" /><input type="hidden" name="ay" value="@ay" />
+    <div class="su-kart">
+        <div class="su-kart-baslik">
+            <h2>@Ikon.Ciz("liste") @Bicim.AyYil(yil, ay) • @Model.Count plan</h2>
+            @if (Model.Any(p => p.Durum == PlanDurumu.Gonderildi))
+            {
+                <button class="btn btn-sm btn-primary" data-onay="Seçili planlar onaylansın mı?">@Ikon.Ciz("onay") Seçilenleri Onayla</button>
+            }
+        </div>
+        <div class="su-kart-govde p-0">
+            @if (Model.Count == 0)
+            {
+                <div class="su-bos">@Ikon.Ciz("takvim")<div>Bu ölçütlere uyan plan yok.</div></div>
+            }
+            else
+            {
+                <div class="tablo-kaydir">
+                    <table class="table table-hover">
+                        <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" data-tumunu-sec="secilenler" aria-label="Tümünü seç" /></th><th>Öğrenci</th><th>Bölüm</th><th class="text-end">Gün</th><th>Durum</th><th>Gönderim</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model)
+                            {
+                                bool notlu = p.Gunler.Any(g => !string.IsNullOrEmpty(g.Aciklama)) || !string.IsNullOrEmpty(p.OgrenciNotu);
+                                <tr>
+                                    <td>@if (p.Durum == PlanDurumu.Gonderildi){<input type="checkbox" class="form-check-input" name="secilenler" value="@p.Id" aria-label="Seç" />}</td>
+                                    <td><a asp-action="PlanDetay" asp-route-id="@p.Id" class="fw-650">@p.Katilim.Ogrenci.AdSoyad</a><div class="small text-soluk">@p.Katilim.Ogrenci.OgrenciNo @if (notlu){<span class="su-durum sari ms-1">açıklamalı</span>}</div></td>
+                                    <td class="small">@p.Katilim.Ogrenci.Bolum.Ad</td>
+                                    <td class="text-end">@p.Gunler.Count</td>
+                                    <td><span class="badge text-bg-@(p.Durum.Rozet())">@p.Durum.Ad()</span></td>
+                                    <td class="small text-nowrap">@Bicim.TarihSaat(p.GonderimZamani)<div class="text-soluk">Sürüm @p.Surum</div></td>
+                                    <td class="text-end"><a asp-action="PlanDetay" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">İncele</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</form>

@@ -1,0 +1,33 @@
+@model KarekodOturumu
+@{
+    ViewData["Title"] = "Devam Kaydı";
+}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="su-kart text-center">
+            <div class="su-kart-govde p-4">
+                @Ikon.Ciz("qr", "ik-xl text-primary")
+                <h1 class="h4 mt-2">Devam Kaydı</h1>
+                @if (Model == null)
+                {
+                    <p class="text-danger">Karekod oturumu bulunamadı. Ekrandaki güncel karekodu yeniden okutun.</p>
+                }
+                else
+                {
+                    <p class="text-soluk mb-1">@Model.Ad</p>
+                    @if (Model.Birim != null)
+                    {
+                        <p class="small mb-3">Birim: <b>@Model.Birim.Ad</b></p>
+                    }
+                    <p class="mb-4"><b>@User.AdSoyad()</b> • @Saat.Simdi.ToString("dd MMMM yyyy HH:mm")</p>
+                    <form asp-action="Okut" method="post">
+                        <input type="hidden" name="o" value="@ViewBag.OturumId" />
+                        <input type="hidden" name="k" value="@ViewBag.Kod" />
+                        <button class="btn btn-primary btn-lg w-100" id="kaydetBtn">@Ikon.Ciz("onay") Devamımı Kaydet</button>
+                    </form>
+                    <p class="small text-soluk mt-3 mb-0">Kod kısa süre geçerlidir. Süre dolarsa ekrandaki yeni kodu okutun.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

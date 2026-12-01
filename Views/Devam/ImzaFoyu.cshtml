@@ -1,0 +1,60 @@
+@model List<GunlukDevamSatiri>
+@{
+    Layout = null;
+    DateTime tarih = ViewBag.Tarih;
+    string? birimAdi = ViewBag.BirimAdi as string;
+    var imzalanacak = Model.Where(x => !x.Izinli).ToList();
+    var izinliler = Model.Where(x => x.Izinli).ToList();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <title>İmza Föyü • @tarih.ToString("dd.MM.yyyy")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { padding: 24px; font-size: 13px; color: #111; }
+        .baslik { border-bottom: 3px solid #1c458b; padding-bottom: 8px; margin-bottom: 16px; }
+        .baslik h1 { font-size: 18px; color: #1c458b; margin: 0; }
+        table td, table th { border: 1px solid #555 !important; padding: 8px !important; vertical-align: middle; }
+        th { background: #eef2f8 !important; }
+        .imza { height: 38px; min-width: 130px; }
+        @@media print { .no-print { display: none; } body { padding: 0; } }
+    </style>
+</head>
+<body>
+    <div class="no-print mb-3 d-flex gap-2">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">Yazdır</button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="window.close()">Kapat</button>
+    </div>
+    <div class="baslik d-flex justify-content-between align-items-end">
+        <div>
+            <div class="small">T.C. SELÇUK ÜNİVERSİTESİ • TEKNOLOJİ FAKÜLTESİ</div>
+            <h1>İŞKUR Gençlik Programı Günlük Devam (İmza) Föyü</h1>
+        </div>
+        <div class="text-end small">
+            <div><b>Tarih:</b> @tarih.ToString("dd MMMM yyyy, dddd")</div>
+            <div><b>Birim:</b> @(birimAdi ?? "Tüm birimler")</div>
+        </div>
+    </div>
+    <table class="table table-sm">
+        <thead><tr><th>Sıra</th><th>Öğrenci No</th><th>Ad Soyad</th><th>Birim</th><th>Dilim</th><th>Sabah imzası</th><th>Akşam imzası</th></tr></thead>
+        <tbody>
+            @for (int i = 0; i < imzalanacak.Count; i++)
+            {
+                var s = imzalanacak[i];
+                <tr><td>@(i + 1)</td><td>@s.OgrenciNo</td><td>@s.AdSoyad</td><td>@s.Birim</td><td>@s.Dilim.Ad()</td><td class="imza"></td><td class="imza"></td></tr>
+            }
+            @if (imzalanacak.Count == 0) { <tr><td colspan="7" class="text-center">Bu tarihte imzalanacak öğrenci yok.</td></tr> }
+        </tbody>
+    </table>
+    @if (izinliler.Count > 0)
+    {
+        <p class="mt-3"><b>İzinli öğrenciler (imza alınmaz):</b> @(string.Join(", ", izinliler.Select(x => x.AdSoyad + " (" + x.OgrenciNo + ")")))</p>
+    }
+    <div class="d-flex justify-content-between mt-5">
+        <div>Birim Sorumlusu<br /><br />Ad Soyad / İmza: ______________________</div>
+        <div class="text-end small text-muted">Oluşturma: @Saat.Simdi.ToString("dd.MM.yyyy HH:mm") • @User.AdSoyad()</div>
+    </div>
+</body>
+</html>

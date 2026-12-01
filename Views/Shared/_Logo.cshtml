@@ -1,0 +1,15 @@
+@model string
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Ortam
+@* Kurumsal logo: wwwroot/img/logo.png dosyası varsa o gösterilir, yoksa "SÜ" rozeti görünür. *@
+@{
+    var sinif = Model ?? "";
+    var logoVar = System.IO.File.Exists(System.IO.Path.Combine(Ortam.WebRootPath ?? "", "img", "logo.png"));
+}
+@if (logoVar)
+{
+    <span class="su-logo su-logo-resim @sinif"><img src="~/img/logo.png" asp-append-version="true" alt="Selçuk Üniversitesi logosu" /></span>
+}
+else
+{
+    <span class="su-logo @sinif" aria-label="Selçuk Üniversitesi">SÜ</span>
+}
