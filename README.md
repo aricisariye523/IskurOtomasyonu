@@ -18,7 +18,7 @@ Arayüz Selçuk Üniversitesi renklerinde (lacivert `#1c458b` + altın vurgu). M
 
 Kapsam denetimi tek noktadan yapılır: `Services/ErisimServisi.cs`. Kapsam dışı bir kayda erişim 404 döner.
 
-## Çalıştırma (geliştirme)
+## Çalıştırma 
 
 Gerekenler: **.NET 10 SDK** ve **SQL Server** (Express, Developer veya LocalDB).
 
@@ -62,7 +62,7 @@ Gerekenler: **.NET 10 SDK** ve **SQL Server** (Express, Developer veya LocalDB).
 
 QR çizimi için tarayıcıya gömülü MIT lisanslı kütüphane kullanılır (`wwwroot/js/qrcode.js`); internet bağlantısı gerekmez.
 
-## Canlıya alma (IIS)
+## Canlıya alma 
 
 1. Sunucuya **ASP.NET Core 10 Hosting Bundle** ve SQL Server kurulu olmalı.
 2. `appsettings.Production.json` dosyasında bağlantı dizesini girin. Uygulamanın kullandığı SQL kullanıcısının ilk çalıştırmada veritabanı oluşturabilmesi için `dbcreator` yetkisi olmalı (veya veritabanını önceden boş oluşturup `db_owner` verin).
@@ -105,7 +105,7 @@ Views/         Razor görünümleri, Shared/_Layout (sol menü), _Takvim (renkli
 wwwroot/       css/site.css (Selçuk teması, sol menü), js/site.js (menü), js/takvim.js, js/qrcode.js
 ```
 
-## Parametrik kurallar (Tanımlar → Sistem Ayarları)
+## Sistem Ayarları
 
 Varsayılan izin hakkı (10 gün), izin uyarı eşiği, sağlık raporunun hakdan düşüp düşmeyeceği, devamsızlık sınırı ve uyarı eşiği, haftalık en az/en fazla gün (1/3), tam/yarım gün dakikası, plan kilit günü ve karekod yenilenme süresi kod değiştirmeden güncellenir. Sistem uyarı üretir; ilişik kesme gibi nihai idari kararı yetkili kullanıcı verir.
 
@@ -114,4 +114,4 @@ Varsayılan izin hakkı (10 gün), izin uyarı eşiği, sağlık raporunun hakda
 - `VERITABANI.md`: tablolar, alanlar, PK/FK ve ilişki diyagramı
 - `TEST_SENARYOLARI.md`: hatalı giriş, yetki, plan sınırları, izin, karekod ve rapor testleri
 - `KULLANIM_KILAVUZU.md`: rol bazlı kullanım kılavuzu
-- `INCELEME_RAPORU.md`: eski projenin incelemesi ve gereksinim karşılama tablosu
+
